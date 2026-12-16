@@ -1,0 +1,17 @@
+{
+  "name": "imperial-hardcore-web",
+  "version": "2.0.0",
+  "description": "Website pendaftaran dan panel pengurus Imperial Hardcore | Java Edition (Vercel + PostgreSQL)",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/test-e2e.mjs"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
