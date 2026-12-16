@@ -1,0 +1,18 @@
+:root {
+  --bg: #000;
+  --sf: #140909;
+  --sf2: #220e0f;
+  --fg: #f7f0f0;
+  --mut: #bba6a6;
+  --gr: #d4151c;
+  --dirt: #6e0d12;
+  --red: #ff4d5e;
+  --gold: #f3e9e9;
+  --ink: #fff;
+  --line: #4d1014;
+  --font-body: Inter, system-ui, sans-serif;
+  --font-display: Silkscreen, monospace;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-io: cubic-bezier(0.4, 0, 0.2, 1);
+  color-scheme: dark;
+}
