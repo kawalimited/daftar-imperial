@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="claude:viewport-fit-sides" content="cover">
+  <meta name="description" content="Server Minecraft Java Edition dengan sistem roleplay hardcore, seleksi member, dan konsekuensi permainan yang tegas.">
+  <title>Join Imperial Hardcore | Java Edition</title>
+  <link rel="icon" type="image/jpeg" href="/assets/logos/imperial-hardcore-logo.jpg">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Silkscreen:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/animations.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+</head>
+<body>
+<nav>
+  <div class="w">
+    <a class="brand" id="br" href="#"><img src="/assets/logos/imperial-hardcore-logo.jpg" alt="Logo Imperial Hardcore"><span>Imperial Hardcore</span></a>
+    <div class="nav-links" id="nav_menu">
+      <a href="#kenapa">Tentang</a>
+      <a href="#cara">Cara Join</a>
+      <a href="#aturan">Rules</a>
+      <a href="#cek-status">Cek Status</a>
+      <a href="#komunitas">Komunitas</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <div class="nav-actions">
+      <a class="btn sm" href="#daftar">Daftar</a>
+      <button class="btn alt sm nav-toggle" id="nav_toggle" type="button" aria-expanded="false" aria-controls="nav_menu" aria-label="Buka menu navigasi">☰</button>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="w hg">
+    <div>
+      <div class="eye" style="margin-bottom:14px">IMPERIAL HARDCORE • JAVA EDITION</div>
+      <div class="eye">Pendaftaran member baru</div>
+      <h1 style="margin-top:8px">Gabung <span class="hl" id="hn">Imperial Hardcore</span></h1>
+      <p id="ht" style="margin-top:14px;font-size:17px">Server Minecraft Java Edition dengan sistem roleplay hardcore, seleksi member, dan konsekuensi permainan yang tegas.</p>
+      <div class="row">
+        <a class="btn" href="#daftar">Daftar sekarang</a>
+        <a class="btn alt" href="#cek-status">Cek status</a>
+        <a class="btn alt" href="#cara">Cara join</a>
+      </div>
+    </div>
+
+    <div class="blk srv">
+      <div class="srv-head">
+        <h3 style="margin:0">Info server</h3>
+        <span class="live-pill">
+          <span class="dot-live" id="srv_dot" aria-hidden="true"></span>
+          <span id="srv_live_label">MEMERIKSA</span>
+        </span>
+      </div>
+      <div class="it"><span>Status pendaftaran</span><span class="st" id="s1" style="background: rgb(98, 210, 75);">Dibuka</span></div>
+      <div class="it"><span>IP server</span><b id="s2">basic.raehost.com:19209</b></div>
+      <div class="it"><span>Port</span><b id="s_port">19209</b></div>
+      <div class="it"><span>Versi</span><b id="s3">Java Edition</b></div>
+      <div class="it"><span>Platform</span><b>Java Edition Only</b></div>
+      <div class="it"><span>Player Online</span><b id="srv_players_count">-</b></div>
+      <div class="it"><span>Slot tersisa</span><b id="s4">-</b></div>
+      <button class="btn alt sm players-toggle" id="srv_players_btn" type="button" aria-expanded="false" aria-controls="srv_players_panel">
+        <span>Lihat Daftar Pemain</span>
+        <span class="chev" aria-hidden="true">▾</span>
+      </button>
+      <div class="players-box" id="srv_players_panel" hidden="">
+        <div class="players-list" id="srv_players_list"><small style="color:var(--mut)">Memuat daftar pemain...</small></div>
+      </div>
+      <div class="srv-meta">
+        <span id="srv_checked_at">Diperiksa: -</span>
+        <div class="row" style="margin:0;gap:8px">
+          <button class="btn alt sm" id="srv_refresh_btn" type="button">Refresh</button>
+          <button class="btn alt sm" id="cip" type="button">Salin IP</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="w">
+<section id="info" hidden=""><div class="head"><div class="eye">Kabar terbaru</div><h2>Pengumuman</h2></div><div class="blk" id="an"></div></section>
+<section id="kenapa"><div class="head"><div class="eye">Kenapa di sini</div><h2>Roleplay dengan Sistem Serius</h2></div><div class="grid4"><div class="blk"><div class="ico">🎭</div><h3>Roleplay</h3><p>Cerita dan momen seru bareng pemain lain di dunia Minecraft.</p></div><div class="blk"><div class="ico">💀</div><h3>Hardcore</h3><p>Setiap keputusan ada akibatnya. Hati-hati, nyawa itu berharga.</p></div><div class="blk"><div class="ico">⚔️</div><h3>Konsekuensi</h3><p>Setiap keputusan karakter memiliki dampak terhadap alur cerita dan dunia server.</p></div><div class="blk"><div class="ico">🤝</div><h3>Komunitas</h3><p>Pengurus aktif dan pemain yang saling menghargai.</p></div></div></section>
+<section id="cara"><div class="head"><div class="eye">Cara join</div><h2>Empat Langkah</h2></div><div class="steps"><div class="blk"><div><h3>Baca rules</h3><p>Baca semua rules server sampai paham. Tidak tahu rules bukan alasan.</p></div></div><div class="blk"><div><h3>Isi formulir</h3><p>Isi data diri dan jawab pertanyaan dengan kata-katamu sendiri.</p></div></div><div class="blk"><div><h3>Tunggu review</h3><p>Pengurus membaca formulirmu lalu menghubungimu lewat kontak yang kamu isi.</p></div></div><div class="blk"><div><h3>Masuk dan main</h3><p>Setelah diterima, kamu dapat arahan masuk server dan Discord.</p></div></div></div></section>
+<section id="aturan"><div class="head"><div class="eye">Hukum server</div><h2>Rules Server</h2><p>Baca semua rules sebelum mengisi formulir. Ketidaktahuan terhadap rules tidak membebaskanmu dari hukuman.</p></div><input id="rq" placeholder="Cari rules, misalnya metagaming" aria-label="Cari rules"><div id="ru"><h3 class="chap">Chapter I · General Rules</h3><details class="rule" open=""><summary>1.1 — Wajib Mematuhi Rules</summary><div class="bd"><ul><li>Setiap pemain wajib membaca dan memahami seluruh peraturan sebelum mengikuti roleplay.</li><li>Ketidaktahuan terhadap peraturan tidak membebaskan pemain dari hukuman.</li><li>Staff berhak menindak pelanggaran berdasarkan bukti dan tingkat kesalahan.</li><li>Dilarang mencari celah peraturan untuk mendapatkan keuntungan yang tidak adil.</li></ul><div class="ex"><b>Contoh pelanggaran:</b> Sengaja memanfaatkan celah rules untuk menyerang kerajaan lain tanpa konsekuensi.</div><div class="sk"><b>Sanksi:</b> Warning hingga Permanent Ban, tergantung tingkat pelanggaran.</div></div></details><details class="rule"><summary>1.2 — Respect &amp; Behavior</summary><div class="bd"><ul><li>Dilarang melakukan toxic, harassment, bullying, diskriminasi, atau ancaman terhadap pemain lain.</li><li>Dilarang membawa konflik IC ke OOC maupun sebaliknya.</li><li>Dilarang melakukan provokasi berlebihan di Discord, chat Minecraft, atau media komunitas.</li><li>Perbedaan pendapat politik dalam RP tidak boleh menjadi alasan untuk menyerang pribadi pemain.</li></ul><div class="ex"><b>Contoh pelanggaran:</b> Menghina pemain secara pribadi karena kerajaan miliknya kalah perang.</div><div class="sk"><b>Sanksi:</b> Warning, Mute, Temporary Ban, atau Permanent Ban untuk pelanggaran berat.</div></div></details><details class="rule"><summary>1.3 — Account Responsibility</summary><div class="bd"><ul><li>Pemain bertanggung jawab atas aktivitas akun masing-masing.</li><li>Dilarang meminjamkan akun untuk menghindari hukuman.</li><li>Dilarang menggunakan akun alternatif untuk mendapatkan keuntungan tambahan yang melanggar rules.</li><li>Dilarang melakukan Ban Evasion.</li></ul><div class="ex"><b>Contoh pelanggaran:</b> Membuat akun baru untuk bergabung kembali setelah terkena ban.</div><div class="sk"><b>Sanksi:</b> Temporary Ban hingga Permanent Ban pada akun terkait.</div></div></details><h3 class="chap">Chapter II · Roleplay Rules</h3><details class="rule"><summary>2.1 — In Character (IC)</summary><div class="bd"><p>IC adalah segala aktivitas yang dilakukan karakter di dalam dunia kerajaan.</p><ul><li>Setiap tindakan penting wajib memiliki alasan yang masuk akal dalam cerita karakter.</li><li>Informasi karakter harus diperoleh melalui proses RP yang sah.</li><li>Pemain wajib menjaga konsistensi identitas, pekerjaan, status sosial, dan hubungan karakter.</li><li>Konflik, perjanjian, pengkhianatan, dan keputusan politik harus mengikuti alur RP.</li></ul><div class="ex"><b>Contoh pelanggaran:</b> Karakter rakyat biasa tiba-tiba mengaku sebagai pewaris takhta tanpa latar belakang atau proses RP.</div><div class="sk"><b>Sanksi:</b> Teguran RP, pembatalan tindakan, hingga Warning.</div></div></details><details class="rule"><summary>2.2 — Out of Character (OOC)</summary><div class="bd"><p>OOC adalah komunikasi atau aktivitas di luar karakter.</p><ul><li>Dilarang menggunakan informasi OOC untuk keuntungan IC.</li><li>Dilarang membahas informasi rahasia kerajaan melalui jalur OOC dengan tujuan memengaruhi hasil RP.</li><li>Pembahasan teknis dan laporan pelanggaran wajib dilakukan di channel yang telah ditentukan.</li><li>Dilarang memaksa pemain menerima keputusan IC melalui ancaman OOC.</li></ul><div class="sk"><b>Sanksi:</b> Warning hingga Temporary Ban.</div></div></details><details class="rule"><summary>2.3 — Metagaming (MG)</summary><div class="bd"><p>Metagaming adalah penggunaan informasi yang diperoleh di luar karakter untuk kepentingan IC.</p><ul><li>Dilarang menggunakan informasi dari Discord, stream, screenshot OOC, atau percakapan pribadi yang tidak diketahui karakter.</li><li>Dilarang memberikan informasi rahasia kepada karakter lain melalui komunikasi OOC.</li><li>Informasi mengenai lokasi musuh, rencana perang, identitas mata-mata, dan jalur rahasia harus diperoleh melalui RP yang sah.</li></ul><div class="ex"><b>Contoh pelanggaran:</b> Menyerbu markas musuh karena melihat koordinatnya di stream pemain lain.</div><div class="sk"><b>Sanksi:</b> Pembatalan tindakan, Warning, hingga Temporary Ban.</div></div></details><details class="rule"><summary>2.4 — Powergaming (PG)</summary><div class="bd"><p>Powergaming adalah memaksakan tindakan yang tidak wajar atau hasil RP kepada pemain lain.</p><ul><li>Dilarang menentukan reaksi, cedera, kekalahan, atau kematian karakter lain secara sepihak.</li><li>Dilarang melakukan tindakan mustahil tanpa mekanisme atau persetujuan yang berlaku.</li><li>Pemain wajib memberikan kesempatan respons yang wajar dalam adegan RP.</li><li>Mekanik Minecraft tidak boleh digunakan untuk membenarkan tindakan yang tidak masuk akal secara RP.</li></ul><div class="ex"><b>Contoh pelanggaran:</b> Menulis bahwa seorang penjaga langsung menyerah dan memberikan seluruh kunci kerajaan tanpa kesempatan merespons.</div><div class="sk"><b>Sanksi:</b> Pembatalan adegan atau tindakan, Warning, hingga Temporary Ban.</div></div></details><details class="rule"><summary>2.5 — Fear Roleplay (FearRP)</summary><div class="bd"><ul><li>Karakter wajib mempertimbangkan ancaman terhadap keselamatan dirinya.</li><li>Dilarang mengabaikan ancaman serius tanpa alasan RP yang masuk akal.</li><li>Keputusan berani atau pengorbanan diri diperbolehkan jika sesuai karakter dan situasi.</li><li>FearRP tidak boleh digunakan sebagai alasan untuk memaksa pemain menerima semua tuntutan tanpa batas.</li></ul><div class="ex"><b>Contoh pelanggaran:</b> Seorang utusan tidak bersenjata menyerang sekelompok prajurit bersenjata tanpa alasan yang masuk akal.</div><div class="sk"><b>Sanksi:</b> Teguran RP hingga Warning atau Temporary Ban.</div></div></details><details class="rule"><summary>2.6 — Fail Roleplay (FRP)</summary><div class="bd"><ul><li>Dilarang merusak suasana RP dengan tindakan yang tidak sesuai konteks.</li><li>Dilarang mengabaikan konsekuensi RP tanpa alasan yang sah.</li><li>Dilarang menggunakan mekanik game untuk menghindari adegan RP yang sedang berlangsung.</li><li>Seluruh pemain wajib menjaga konsistensi dunia medieval yang digunakan server.</li></ul><div class="ex"><b>Contoh pelanggaran:</b> Menggunakan Elytra, roket, atau perlengkapan modern dalam dunia medieval ketika item tersebut tidak diizinkan oleh lore server.</div><div class="sk"><b>Sanksi:</b> Teguran, penghapusan item, atau Warning.</div></div></details></div></section>
+
+<section id="daftar">
+  <div class="head">
+    <div class="eye">Formulir</div>
+    <h2>Daftar &amp; Interview</h2>
+    <p>Seleksi khusus Minecraft Java Edition. Isi seluruh bagian dengan jujur dan lengkap.</p>
+    <p id="fn">Isi dengan jujur. Kolom bertanda * wajib diisi.</p>
+  </div>
+  <div class="fg">
+    <form class="blk" id="f" novalidate="">
+      <div class="prog" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+      <div class="step-tabs" role="tablist" aria-label="Tahap formulir pendaftaran">
+        <button class="step-pill is-active" type="button" data-step-go="0">1. Data Diri</button>
+        <button class="step-pill" type="button" data-step-go="1">2. Interview RP</button>
+        <button class="step-pill" type="button" data-step-go="2">3. Komitmen</button>
+      </div>
+
+      <div class="form-step" data-step="0">
+        <div class="two"><label><b>Nama IRL *</b><input name="nama_irl" id="f_irl" maxlength="40" required="" autocomplete="name"></label><label><b>Username Minecraft Java *</b><input name="nama_mc" id="f_mc" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" required="" placeholder="Username Java"></label></div>
+        <div class="two"><label><b>Versi Minecraft Java *</b><input name="versi" id="f_ver" maxlength="30" required="" placeholder="Contoh: Java 1.21.4"></label><label><b>Umur *</b><input name="umur" id="f_umur" type="number" min="13" max="99" required=""></label></div>
+        <div class="two"><label><b>Kontak Discord *</b><input name="kontak" id="f_kontak" required="" placeholder="username Discord"></label><label><b>Pengalaman roleplay *</b><select name="pengalaman" id="f_pengalaman" required=""><option value="">Pilih...</option><option>Belum pernah</option><option>Pernah 1 server</option><option>Pernah beberapa server</option><option>Berpengalaman sebagai staff / faction leader</option></select></label></div>
+        <label><b>Apakah kamu memiliki microphone dan bersedia voice chat saat RP? *</b><select name="voice" id="f_voice" required=""><option value="">Pilih...</option><option>Ya, tersedia dan bersedia</option><option>Belum tersedia</option></select></label>
+        <div class="step-nav"><span></span><button class="btn" type="button" data-step-next>Lanjut ke Interview →</button></div>
+      </div>
+
+      <div class="form-step" data-step="1" hidden="">
+        <div class="head" style="margin:4px 0 0"><div class="eye">Bagian interview</div><h3>Pengetahuan Roleplay</h3><p>Jawab menggunakan pemahaman sendiri. Jawaban akan ditinjau oleh pengurus.</p></div>
+        <label><b>Apa arti RP (Roleplay)? *</b><textarea name="arti_rp" id="f_rp" rows="3" required=""></textarea></label>
+        <label><b>Apa perbedaan IC dan OOC? *</b><textarea name="arti_ooc" id="f_ooc" rows="3" required=""></textarea></label>
+        <label><b>Jelaskan Metagaming dan berikan contoh. *</b><textarea name="arti_ic" id="f_ic" rows="3" required=""></textarea></label>
+        <label><b>Jika karakter kamu kalah dalam konflik, bagaimana kamu akan meresponsnya? *</b><textarea name="situasi_kalah" id="f_kalah" rows="3" required=""></textarea></label>
+        <label><b>Jika kamu mengetahui informasi rahasia dari Discord tetapi karakter kamu tidak mengetahuinya, apa yang akan kamu lakukan? *</b><textarea name="situasi_info" id="f_info" rows="3" required=""></textarea></label>
+        <label><b>Ceritakan konsep karakter yang ingin kamu mainkan (nama, asal-usul, sifat, tujuan). *</b><textarea name="karakter" id="f_karakter" rows="4" required=""></textarea></label>
+        <div class="step-nav"><button class="btn alt" type="button" data-step-prev>← Kembali</button><button class="btn" type="button" data-step-next>Lanjut ke Komitmen →</button></div>
+      </div>
+
+      <div class="form-step" data-step="2" hidden="">
+        <label><b>Mengapa kamu ingin bergabung dengan Imperial Hardcore? *</b><textarea name="alasan" id="f_alasan" rows="3" required=""></textarea></label>
+        <label><b>Kapan biasanya kamu bisa bermain? *</b><select name="jadwal" id="f_jadwal" required=""><option value="">Pilih...</option><option>Hari biasa: malam</option><option>Siang dan malam</option><option>Akhir pekan</option><option>Jadwal tidak tetap</option></select></label>
+        <label><b>Kesediaan mematuhi rules dan menerima sanksi yang berlaku *</b><select name="siap_ban" id="f_ban" required=""><option value="">Pilih...</option><option>Setuju, saya bersedia</option><option>Tidak setuju</option></select></label>
+        <label><b>Kesediaan mengikuti alur RP dan tidak memaksakan konflik / war *</b><select name="gk_gila_war" id="f_war" required=""><option value="">Pilih...</option><option>Setuju, saya bersedia</option><option>Tidak setuju</option></select></label>
+        <label class="ck"><input type="checkbox" id="f_ok"><span>Saya sudah membaca semua rules di atas dan paham isinya.</span></label>
+        <div class="step-nav"><button class="btn alt" type="button" data-step-prev>← Kembali</button><button class="btn" id="sb" type="submit">Kirim pendaftaran</button></div>
+      </div>
+
+      <div class="err" id="fe" role="alert"></div>
+    </form>
+
+    <aside class="card" aria-label="Pratinjau kartu member">
+      <div class="top">
+        <img id="ci" alt="Logo" src="/assets/logos/imperial-hardcore-logo.jpg">
+        <div><small>Kartu member</small><div class="v" id="cn2">Imperial Hardcore</div></div>
+      </div>
+      <div><small>Nama MC</small><div class="v" id="c1">-</div></div>
+      <div class="two">
+        <div><small>Versi</small><div class="v" id="c2">-</div></div>
+        <div><small>Pengalaman RP</small><div class="v" id="c3">-</div></div>
+      </div>
+      <div><small>Status</small><div class="v" style="color:var(--gold)">Calon member</div></div>
+    </aside>
+  </div>
+</section>
+
+<section id="cek-status">
+  <div class="head"><div class="eye">Status seleksi</div><h2>Cek Status Pendaftaran</h2><p>Masukkan kode pendaftaran yang kamu terima setelah mengirim formulir.</p></div>
+  <form class="blk" id="status-form" novalidate="">
+    <div class="two" style="align-items:end">
+      <label><b>Kode pendaftaran *</b><input id="st_kode" name="kode" maxlength="16" placeholder="Contoh: IH-A1B2C3" autocomplete="off" required=""></label>
+      <button class="btn" id="st_btn" type="submit">Cek Status</button>
+    </div>
+    <div class="err" id="st_err" role="alert" style="margin-top:8px"></div>
+    <div id="st_res" class="status-card-res" hidden="">
+      <div class="li" style="border-top:0;padding-top:0">
+        <span><small style="color:var(--mut)">Kode</small><br><b id="st_out_kode" style="color:var(--gold)">-</b></span>
+        <span class="st" id="st_badge">BARU</span>
+      </div>
+      <div class="two" style="margin-top:8px">
+        <div><small style="color:var(--mut)">Username Minecraft</small><div id="st_out_mc" style="font-weight:700">-</div></div>
+        <div><small style="color:var(--mut)">Terakhir diperbarui</small><div id="st_out_time">-</div></div>
+      </div>
+      <p id="st_out_msg" style="margin:10px 0 0;color:var(--fg)"></p>
+      <div id="st_out_note_wrap" class="ex" hidden="" style="margin-top:10px"><b>Pesan pengurus:</b> <span id="st_out_note"></span></div>
+    </div>
+  </form>
+</section>
+
+<section id="komunitas">
+  <div class="head">
+    <div class="eye">Komunitas</div>
+    <h2>Terhubung dengan Server</h2>
+    <p>Masuk ke kanal resmi Imperial Hardcore untuk info maintenance, pengumuman seleksi, dan koordinasi pemain.</p>
+  </div>
+  <div class="comm-grid">
+    <div class="blk comm-card">
+      <div>
+        <div class="ico" style="margin-bottom:10px">💬</div>
+        <h3>Discord Resmi</h3>
+        <p id="comm_dc_note" style="margin:6px 0 0">Gabung ke server Discord resmi untuk pengumuman, roleplay, dan bantuan pengurus.</p>
+      </div>
+      <div><a class="btn sm" id="comm_dc_btn" href="https://discord.gg/Vg2wxqcYMR" target="_blank" rel="noopener">Gabung Discord</a></div>
+    </div>
+    <div class="blk comm-card">
+      <div>
+        <div class="ico" style="margin-bottom:10px">📱</div>
+        <h3>WhatsApp Pengurus</h3>
+        <p id="comm_wa_note" style="margin:6px 0 0">Hubungi pengurus atau koordinasi komunitas melalui WhatsApp resmi.</p>
+      </div>
+      <div><a class="btn alt sm" id="comm_wa_btn" href="https://wa.me/6287830648502" target="_blank" rel="noopener">Hubungi WhatsApp</a></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq"><div class="head"><div class="eye">FAQ</div><h2>Sering Ditanya</h2></div><details><summary>Apakah Bedrock bisa bergabung?</summary><p>Tidak. Server ini khusus Minecraft Java Edition.</p></details><details><summary>Apakah pendaftaran langsung diterima?</summary><p>Tidak. Setiap formulir ditinjau pengurus dan dapat dilanjutkan dengan interview.</p></details><details><summary>Apa yang dinilai saat interview?</summary><p>Pemahaman roleplay, konsep karakter, sikap terhadap pemain lain, dan komitmen mematuhi rules.</p></details><details><summary>Berapa lama review pendaftaran?</summary><p>Tergantung antrean pengurus. Pengurus akan menghubungimu lewat kontak yang kamu isi.</p></details><details><summary>Kalau ditolak, boleh daftar lagi?</summary><p>Boleh. Perbaiki jawabanmu sesuai catatan pengurus lalu daftar ulang.</p></details><details><summary>Apakah gratis?</summary><p>Tanyakan ke pengurus untuk ketentuan terbaru.</p></details></section>
+</main>
+<footer><div class="w" id="ft"><b>Imperial Hardcore</b> · Minecraft Java Edition Roleplay Hardcore. Jangan bagikan password akunmu kepada siapa pun.</div></footer>
+
+<dialog id="ok"><h3 id="okt"></h3><p id="okp"></p><p>Kode pendaftaranmu <b id="kd" style="color:var(--gold)"></b>. Simpan kode ini.</p><pre id="msg" hidden=""></pre><div class="row" style="margin:12px 0 0"><button class="btn" id="cpk" type="button">Salin kode</button><a class="btn alt" id="st_jump" href="#cek-status">Cek status</a><a class="btn alt" id="wa2" target="_blank" rel="noopener">Kirim via WhatsApp</a><button class="btn alt" id="cp" type="button">Salin pesan</button><button class="btn alt" id="cx" type="button">Tutup</button></div></dialog>
+<dialog id="lg"><form id="lf"><h3>Login Pengurus</h3><label>Password<input id="pw" type="password" autocomplete="current-password" required=""></label><div class="err" id="le" role="alert"></div><button class="btn">Masuk</button><button type="button" class="btn alt" id="lc">Batal</button></form></dialog>
+
+<div id="adm" hidden=""><div class="top2"><div class="w"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b class="brand" style="margin:0">Panel Pengurus</b><span class="tag" id="at2"></span><button class="btn alt sm" id="out">Keluar</button></div><div class="tabs" id="tb"><button class="btn alt sm" data-pn="Inbox">Inbox</button><button class="btn alt sm" data-pn="Server">Server</button><button class="btn alt sm" data-pn="Pengumuman">Pengumuman</button><button class="btn alt sm" data-pn="Aturan">Aturan</button><button class="btn alt sm" data-pn="Kontak">Kontak</button><button class="btn alt sm" data-pn="Keamanan">Keamanan</button><button class="btn alt sm" data-pn="Ekspor">Ekspor</button></div></div></div><div class="w pane">
+<div id="warn" class="err" hidden="">Penyimpanan browser penuh. Ekspor sekarang supaya perubahan tidak hilang.</div>
+<div data-p="Inbox">
+  <div class="adm-srv-bar">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="dot-live" id="adm_srv_dot" aria-hidden="true"></span>
+      <b>Status Server: <span id="adm_srv_label">MEMERIKSA</span></b>
+    </div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;color:var(--mut)">
+      <span>Pemain: <b id="adm_srv_players" style="color:var(--fg)">-</b></span>
+      <span>Versi: <b id="adm_srv_ver" style="color:var(--fg)">-</b></span>
+      <span>Diperiksa: <b id="adm_srv_time" style="color:var(--fg)">-</b></span>
+    </div>
+  </div>
+  <div class="stats-grid">
+    <div class="stat-card"><small>Total Pendaftar</small><strong id="stat_total">0</strong></div>
+    <div class="stat-card"><small>Menunggu (Baru)</small><strong id="stat_baru" style="color:var(--gold)">0</strong></div>
+    <div class="stat-card"><small>Diterima</small><strong id="stat_diterima" style="color:#62d24b">0</strong></div>
+    <div class="stat-card"><small>Ditolak</small><strong id="stat_ditolak" style="color:var(--red)">0</strong></div>
+  </div>
+  <div class="blk"><h3>Pendaftaran masuk</h3><p>Seluruh formulir yang dikirim pemain tersimpan permanen di database PostgreSQL melalui backend Vercel API.</p><div class="row"><button class="btn" id="ib_go" type="button">Muat ulang data</button></div><div class="err" id="ib_e" role="alert"></div></div>
+  <div class="blk" style="margin-top:16px"><h3 id="ib_n">Belum dimuat</h3><div class="two" style="margin-top:10px"><input id="ib_q" placeholder="Cari nama atau jawaban..." aria-label="Cari"><select id="ib_f" aria-label="Filter status"><option>Semua</option><option>Baru</option><option>Diterima</option><option>Ditolak</option></select></div><div class="row" style="margin:12px 0 0"><button class="btn alt sm" id="ib_csv" type="button">Unduh CSV</button></div><div id="ib_l"></div></div>
+</div>
+<div data-p="Server"><form class="blk" id="tf"><h3>Info server</h3><div class="two"><label>Nama server<input id="a1"></label><label>Status pendaftaran<select id="a2"><option value="open">Dibuka</option><option value="pause">Jeda sementara</option><option value="closed">Ditutup</option></select></label></div><label>Slogan<input id="a3"></label><div class="two"><label>IP server<input id="a4" placeholder="play.contoh.net"></label><label>Versi<input id="a5" placeholder="1.21.x"></label></div><label>Slot tersisa<input id="a6" placeholder="Contoh: 12 dari 50"></label><label>Logo<input id="a7" type="file" accept="image/*"></label><img id="a8" alt="Logo" style="width:70px;height:70px;object-fit:contain" hidden=""><div class="row" style="margin:0"><button class="btn">Simpan</button><button type="button" class="btn alt" id="a9">Logo awal</button></div></form></div>
+<div data-p="Pengumuman"><form class="blk" id="nf"><h3>Tambah pengumuman</h3><label>Judul<input id="n1" required=""></label><label>Isi<textarea id="n2" rows="3" required=""></textarea></label><button class="btn">Terbitkan</button></form><div class="blk" id="nl" style="margin-top:16px"></div></div>
+<div data-p="Aturan"><form class="blk" id="rf"><h3>Aturan</h3><label>Format: "# Judul bab", "## Judul rule", "- poin", "Contoh: ...", "Sanksi: ..."<textarea id="r1" rows="14"></textarea></label><button class="btn">Simpan</button></form></div>
+<div data-p="Kontak"><form class="blk" id="cf"><h3>Kontak</h3><div class="two"><label>WhatsApp pengurus (62...)<input id="c1x"></label><label>Link Discord<input id="c2x"></label></div><button class="btn">Simpan</button></form></div>
+<div data-p="Keamanan"><div class="blk"><h3>Keamanan Panel Pengurus</h3><p>Password admin dan secret sesi tidak disimpan di kode frontend. Autentikasi menggunakan cookie sesi terenkripsi (HttpOnly) yang diverifikasi oleh backend Vercel.</p><p>Untuk mengganti password admin, perbarui Environment Variable <code>ADMIN_PASSWORD</code> di dashboard Vercel lalu redeploy.</p></div></div>
+<div data-p="Ekspor"><div class="blk"><h3>Sinkronisasi &amp; Cadangan</h3><p>Perubahan Server, Pengumuman, Aturan, dan Kontak langsung disimpan ke database dan aktif untuk semua pengunjung.</p><div class="row"><button class="btn" id="e1" type="button">Muat ulang dari database</button><button class="btn alt" id="e2" type="button">Salin JSON konfigurasi</button></div></div></div>
+</div></div>
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>
