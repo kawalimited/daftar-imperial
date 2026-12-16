@@ -91,6 +91,7 @@ export function createAppServer() {
   });
 }
 
+export default createAppServer();
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT || 3000);
   const server = createAppServer();
