@@ -1,0 +1,378 @@
+import { $, SUBMISSION_LABELS, copyText, esc } from '../utils.js';
+import {
+  adminCheckSession,
+  adminDeleteSubmission,
+  adminFetchSubmissions,
+  adminLogin,
+  adminLogout,
+  adminSaveConfig,
+  adminUpdateSubmissionStatus
+} from '../services/api.js';
+
+const PANES = ['Inbox', 'Server', 'Pengumuman', 'Aturan', 'Kontak', 'Keamanan', 'Ekspor'];
+
+function statusColor(st) {
+  return st === 'Diterima' ? 'var(--gr)' : st === 'Ditolak' ? 'var(--red)' : 'var(--gold)';
+}
+
+function readImageResized(file, max) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const k = Math.min(1, max / Math.max(im.width, im.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(im.width * k);
+        c.height = Math.round(im.height * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/png'));
+      };
+      im.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+export function initAdmin({ getState, defaultConfig, onRender, onReloadRemote }) {
+  let pane = 'Inbox';
+  let subs = [];
+  let openId = '';
+  let pendingDelId = '';
+
+  const tb = $('tb');
+  if (tb) {
+    tb.innerHTML = PANES.map(
+      (p) => `<button class="btn alt sm" data-pn="${p}">${p}</button>`
+    ).join('');
+    tb.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pn]');
+      if (b) {
+        pane = b.dataset.pn;
+        fill();
+      }
+    });
+  }
+
+  function drawInbox() {
+    const f = $('ib_f').value;
+    const q = $('ib_q').value.toLowerCase();
+    const list = subs.filter(
+      (x) =>
+        (f === 'Semua' || (x.status || 'Baru') === f) &&
+        JSON.stringify(x).toLowerCase().includes(q)
+    );
+    const baruCount = subs.filter((x) => (x.status || 'Baru') === 'Baru').length;
+    const diterimaCount = subs.filter((x) => x.status === 'Diterima').length;
+    const ditolakCount = subs.filter((x) => x.status === 'Ditolak').length;
+    if ($('stat_total')) $('stat_total').textContent = String(subs.length);
+    if ($('stat_baru')) $('stat_baru').textContent = String(baruCount);
+    if ($('stat_diterima')) $('stat_diterima').textContent = String(diterimaCount);
+    if ($('stat_ditolak')) $('stat_ditolak').textContent = String(ditolakCount);
+    $('ib_n').textContent = subs.length
+      ? `${subs.length} pendaftaran · ${baruCount} baru`
+      : 'Belum ada pendaftaran';
+
+    $('ib_l').innerHTML = list.length
+      ? list
+          .map((x) => {
+            const st = x.status || 'Baru';
+            const delLabel = pendingDelId === String(x.id) ? 'Yakin hapus?' : 'Hapus';
+            const dcInfo = x.discord_error
+              ? `<div class="err" style="margin-top:6px">Discord gagal: ${esc(x.discord_error)}</div>`
+              : x.last_notified_status === st && (st === 'Diterima' || st === 'Ditolak')
+                ? `<small class="tag" style="display:block;margin-top:6px">Notifikasi Discord terkirim (${esc(st)})</small>`
+                : '';
+            const retryBtn = x.discord_error && (st === 'Diterima' || st === 'Ditolak')
+              ? `<button class="btn alt sm" data-retry="${esc(x.id)}" type="button">Kirim ulang Discord</button>`
+              : '';
+            return `<details class="rule"${String(x.id) === String(openId) ? ' open' : ''} data-id="${esc(x.id)}"><summary>${esc(x.nama_mc || x.nama_irl || 'Tanpa nama')} <span class="st" style="background:${statusColor(st)}">${esc(st)}</span><br><small style="color:var(--mut);text-transform:none;font-family:Inter">${esc(new Date(x.created_at).toLocaleString('id-ID'))} · ${esc(x.kode || '')}</small></summary><div class="bd">${SUBMISSION_LABELS.map(([k, t]) => `<div><small style="color:var(--gold)">${t}</small><p style="color:var(--fg)">${esc(x[k] || '-')}</p></div>`).join('')}<label style="margin-top:6px"><b>Pesan singkat pengurus (opsional)</b><input data-note-input="${esc(x.id)}" maxlength="300" value="${esc(x.decision_note || '')}" placeholder="Contoh: Silakan cek channel #verifikasi di Discord"></label>${dcInfo}<div class="row" style="margin:6px 0 0"><button class="btn sm" data-st="Diterima" data-id="${esc(x.id)}" type="button">Terima</button><button class="btn alt sm" data-st="Ditolak" data-id="${esc(x.id)}" type="button">Tolak</button><button class="btn alt sm" data-st="Baru" data-id="${esc(x.id)}" type="button">Reset</button>${retryBtn}<button class="btn alt sm" data-cp="${esc(x.id)}" type="button">Salin</button><button class="btn alt sm" data-del="${esc(x.id)}" type="button" style="border-color:var(--red);color:var(--red)">${delLabel}</button></div></div></details>`;
+          })
+          .join('')
+      : "<p style='margin-top:12px'>Tidak ada data.</p>";
+  }
+
+  function fill() {
+    const s = getState();
+    document.querySelectorAll('[data-p]').forEach((d) => {
+      d.hidden = d.dataset.p !== pane;
+    });
+    document.querySelectorAll('#tb button').forEach((b) => {
+      b.className = 'btn sm' + (b.dataset.pn === pane ? '' : ' alt');
+    });
+    $('a1').value = s.name;
+    $('a2').value = s.status;
+    $('a3').value = s.tag;
+    $('a4').value = s.ip;
+    $('a5').value = s.ver;
+    $('a6').value = s.slot;
+    $('a8').hidden = false;
+    $('a8').src = s.logo;
+    $('r1').value = s.rulesText;
+    $('c1x').value = s.wa;
+    $('c2x').value = s.discord;
+    $('nl').innerHTML = s.ann.length
+      ? s.ann
+          .map(
+            (a, i) =>
+              `<div class="li"><span><b>${esc(a.t)}</b><br><small style="color:var(--mut)">${esc(a.d)}</small></span><button class="btn alt sm" data-d="${i}">Hapus</button></div>`
+          )
+          .join('')
+      : 'Belum ada pengumuman.';
+  }
+
+  async function loadSubmissions() {
+    $('ib_e').textContent = 'Memuat data dari database...';
+    try {
+      const { res, data } = await adminFetchSubmissions();
+      if (res.status === 401) {
+        leave();
+        $('lg').showModal();
+        return;
+      }
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Gagal memuat');
+      subs = data.submissions || [];
+      $('ib_e').textContent = subs.length ? '' : 'Belum ada pendaftaran masuk.';
+      drawInbox();
+    } catch (err) {
+      $('ib_e').textContent = 'Gagal memuat: ' + err.message;
+    }
+  }
+
+  async function saveConfig() {
+    $('at2').textContent = 'Menyimpan ke database...';
+    try {
+      const { res, data } = await adminSaveConfig(getState());
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Gagal menyimpan');
+      $('at2').textContent = 'Tersimpan di database';
+      $('warn').hidden = true;
+      fill();
+      onRender();
+    } catch (err) {
+      $('at2').textContent = 'Gagal menyimpan: ' + err.message;
+    }
+  }
+
+  async function enter() {
+    $('adm').hidden = false;
+    $('at2').textContent = 'Terhubung ke database';
+    fill();
+    await loadSubmissions();
+  }
+
+  function leave() {
+    $('adm').hidden = true;
+    onRender();
+    history.replaceState(null, '', '#');
+  }
+
+  async function route() {
+    if (location.hash !== '#admin') return;
+    try {
+      const { data } = await adminCheckSession();
+      if (data.authenticated) {
+        enter();
+        return;
+      }
+    } catch {}
+    $('lg').showModal();
+  }
+
+  $('ib_q').addEventListener('input', drawInbox);
+  $('ib_f').addEventListener('change', drawInbox);
+  $('ib_go').addEventListener('click', loadSubmissions);
+
+  $('ib_l').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-st],[data-cp],[data-del],[data-retry]');
+    if (!b) return;
+    const id = b.dataset.id || b.dataset.cp || b.dataset.del || b.dataset.retry;
+    openId = id;
+
+    if (b.dataset.cp) {
+      const x = subs.find((y) => String(y.id) === String(id));
+      if (x) {
+        copyText(SUBMISSION_LABELS.map(([k, t]) => `${t}: ${x[k] || '-'}`).join('\n'))
+          .then(() => {
+            b.textContent = 'Tersalin';
+          })
+          .catch(() => {});
+      }
+      return;
+    }
+
+    if (b.dataset.del) {
+      if (pendingDelId !== String(id)) {
+        pendingDelId = String(id);
+        drawInbox();
+        return;
+      }
+      pendingDelId = '';
+      try {
+        const { res, data } = await adminDeleteSubmission(id);
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Gagal menghapus');
+        subs = subs.filter((y) => String(y.id) !== String(id));
+        $('at2').textContent = 'Pendaftaran dihapus';
+        drawInbox();
+      } catch (err) {
+        $('ib_e').textContent = err.message;
+      }
+      return;
+    }
+
+    if (b.dataset.st || b.dataset.retry) {
+      const target = subs.find((y) => String(y.id) === String(id));
+      const nextStatus = b.dataset.st || target?.status || 'Baru';
+      const noteEl = $('ib_l').querySelector(`[data-note-input="${id}"]`);
+      const decisionNote = noteEl ? noteEl.value : undefined;
+      try {
+        $('ib_e').textContent = '';
+        const { res, data } = await adminUpdateSubmissionStatus(id, nextStatus, {
+          decision_note: decisionNote,
+          retry_discord: Boolean(b.dataset.retry)
+        });
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Gagal mengubah status');
+        if (target && data.submission) {
+          Object.assign(target, data.submission);
+        }
+        if (data.discord?.sent) {
+          $('at2').textContent = 'Status diperbarui & terkirim ke Discord';
+        } else if (data.discord && !data.discord.skipped && data.discord.error) {
+          $('at2').textContent = 'Status tersimpan (Discord gagal)';
+          $('ib_e').textContent = 'Status tersimpan di database, tetapi notifikasi Discord gagal: ' + data.discord.error;
+        } else {
+          $('at2').textContent = 'Status diperbarui';
+        }
+        drawInbox();
+      } catch (err) {
+        $('ib_e').textContent = err.message;
+      }
+    }
+  });
+
+  $('ib_csv').addEventListener('click', () => {
+    if (!subs.length) return;
+    const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = [['Waktu', 'Kode', 'Status', ...SUBMISSION_LABELS.map((x) => x[1])].map(q).join(',')];
+    subs.forEach((x) => {
+      rows.push(
+        [x.created_at, x.kode || '', x.status || 'Baru', ...SUBMISSION_LABELS.map(([k]) => x[k] || '')]
+          .map(q)
+          .join(',')
+      );
+    });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'pendaftaran-imperial-hardcore.csv';
+    a.click();
+  });
+
+  $('tf').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const s = getState();
+    s.name = $('a1').value.trim() || defaultConfig.name;
+    s.status = $('a2').value;
+    s.tag = $('a3').value;
+    s.ip = $('a4').value.trim();
+    s.ver = $('a5').value.trim();
+    s.slot = $('a6').value.trim();
+    saveConfig();
+  });
+
+  $('a7').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (f) {
+      getState().logo = await readImageResized(f, 256);
+      saveConfig();
+    }
+  });
+
+  $('a9').addEventListener('click', () => {
+    getState().logo = defaultConfig.logo;
+    saveConfig();
+  });
+
+  $('nf').addEventListener('submit', (e) => {
+    e.preventDefault();
+    getState().ann.unshift({
+      t: $('n1').value.trim(),
+      x: $('n2').value.trim(),
+      d: new Date().toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      })
+    });
+    $('nf').reset();
+    saveConfig();
+  });
+
+  $('nl').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-d]');
+    if (b) {
+      getState().ann.splice(+b.dataset.d, 1);
+      saveConfig();
+    }
+  });
+
+  $('rf').addEventListener('submit', (e) => {
+    e.preventDefault();
+    getState().rulesText = $('r1').value;
+    saveConfig();
+  });
+
+  $('cf').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const s = getState();
+    s.wa = $('c1x').value.replace(/\D/g, '');
+    s.discord = $('c2x').value.trim();
+    saveConfig();
+  });
+
+  $('e1').addEventListener('click', () => {
+    onReloadRemote().then(() => {
+      $('at2').textContent = 'Konfigurasi dimuat ulang';
+      fill();
+    });
+  });
+
+  $('e2').addEventListener('click', () => {
+    copyText(JSON.stringify(getState(), null, 2))
+      .then(() => {
+        $('e2').textContent = 'Tersalin';
+      })
+      .catch(() => {});
+  });
+
+  $('out').addEventListener('click', async () => {
+    try {
+      await adminLogout();
+    } catch {}
+    leave();
+  });
+
+  $('lf').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('le').textContent = '';
+    try {
+      const { res, data } = await adminLogin($('pw').value);
+      if (res.ok && data.ok) {
+        $('lg').close();
+        $('pw').value = '';
+        $('le').textContent = '';
+        enter();
+      } else {
+        $('le').textContent = data.error || 'Password salah.';
+      }
+    } catch {
+      $('le').textContent = 'Gagal menghubungi server.';
+    }
+  });
+
+  $('lc').addEventListener('click', () => {
+    $('lg').close();
+    history.replaceState(null, '', '#');
+  });
+
+  window.addEventListener('hashchange', route);
+  route();
+}
