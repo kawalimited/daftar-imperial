@@ -1,0 +1,356 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+let poolPromise = null;
+let schemaReady = false;
+
+async function getPool() {
+  if (!process.env.DATABASE_URL) {
+    throw new Error('DATABASE_URL environment variable is not configured.');
+  }
+  if (!poolPromise) {
+    poolPromise = (async () => {
+      const { default: pg } = await import('pg');
+      const { Pool } = pg;
+      const useSsl =
+        process.env.DATABASE_URL.includes('sslmode=require') ||
+        process.env.VERCEL === '1' ||
+        process.env.NODE_ENV === 'production';
+      return new Pool({
+        connectionString: process.env.DATABASE_URL,
+        ssl: useSsl ? { rejectUnauthorized: false } : false,
+        max: 5
+      });
+    })();
+  }
+  const pool = await poolPromise;
+  if (!schemaReady) {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS registrations (
+        id BIGSERIAL PRIMARY KEY,
+        kode VARCHAR(16) NOT NULL UNIQUE,
+        status VARCHAR(20) NOT NULL DEFAULT 'Baru' CHECK (status IN ('Baru', 'Diterima', 'Ditolak')),
+        nama_irl VARCHAR(80) NOT NULL,
+        nama_mc VARCHAR(32) NOT NULL,
+        versi VARCHAR(40) NOT NULL,
+        umur INTEGER NOT NULL CHECK (umur >= 13 AND umur <= 99),
+        kontak VARCHAR(100) NOT NULL,
+        pengalaman VARCHAR(100) NOT NULL,
+        voice VARCHAR(100) NOT NULL,
+        arti_rp TEXT NOT NULL,
+        arti_ooc TEXT NOT NULL,
+        arti_ic TEXT NOT NULL,
+        situasi_kalah TEXT NOT NULL,
+        situasi_info TEXT NOT NULL,
+        karakter TEXT NOT NULL,
+        alasan TEXT NOT NULL,
+        jadwal VARCHAR(80) NOT NULL,
+        siap_ban VARCHAR(40) NOT NULL,
+        gk_gila_war VARCHAR(40) NOT NULL,
+        decision_note TEXT NOT NULL DEFAULT '',
+        last_notified_status VARCHAR(20),
+        discord_notified_at TIMESTAMPTZ,
+        discord_error TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      ALTER TABLE registrations ADD COLUMN IF NOT EXISTS decision_note TEXT NOT NULL DEFAULT '';
+      ALTER TABLE registrations ADD COLUMN IF NOT EXISTS last_notified_status VARCHAR(20);
+      ALTER TABLE registrations ADD COLUMN IF NOT EXISTS discord_notified_at TIMESTAMPTZ;
+      ALTER TABLE registrations ADD COLUMN IF NOT EXISTS discord_error TEXT;
+      CREATE INDEX IF NOT EXISTS idx_registrations_created_at ON registrations (created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_registrations_status ON registrations (status);
+      CREATE INDEX IF NOT EXISTS idx_registrations_kode ON registrations (kode);
+      CREATE TABLE IF NOT EXISTS site_config (
+        key VARCHAR(40) PRIMARY KEY,
+        value JSONB NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `);
+    schemaReady = true;
+  }
+  return pool;
+}
+
+function isLocalTestDb() {
+  return !process.env.DATABASE_URL && Boolean(process.env.LOCAL_DB_PATH);
+}
+
+function readLocalDb() {
+  const filePath = path.resolve(process.env.LOCAL_DB_PATH);
+  if (!fs.existsSync(filePath)) {
+    return { nextId: 1, registrations: [], site_config: {} };
+  }
+  return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+}
+
+function writeLocalDb(db) {
+  const filePath = path.resolve(process.env.LOCAL_DB_PATH);
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, JSON.stringify(db, null, 2), 'utf8');
+}
+
+export async function insertRegistration(record) {
+  if (isLocalTestDb()) {
+    const db = readLocalDb();
+    const now = new Date().toISOString();
+    const item = {
+      id: String(db.nextId++),
+      kode: record.kode,
+      status: 'Baru',
+      decision_note: '',
+      last_notified_status: null,
+      discord_notified_at: null,
+      discord_error: null,
+      ...record,
+      created_at: now,
+      updated_at: now
+    };
+    db.registrations.unshift(item);
+    writeLocalDb(db);
+    return item;
+  }
+
+  const pool = await getPool();
+  const { rows } = await pool.query(
+    `INSERT INTO registrations (
+      kode, status, nama_irl, nama_mc, versi, umur, kontak, pengalaman, voice,
+      arti_rp, arti_ooc, arti_ic, situasi_kalah, situasi_info, karakter, alasan,
+      jadwal, siap_ban, gk_gila_war
+    ) VALUES (
+      $1, 'Baru', $2, $3, $4, $5, $6, $7, $8,
+      $9, $10, $11, $12, $13, $14, $15,
+      $16, $17, $18
+    ) RETURNING id, kode, status, created_at`,
+    [
+      record.kode,
+      record.nama_irl,
+      record.nama_mc,
+      record.versi,
+      record.umur,
+      record.kontak,
+      record.pengalaman,
+      record.voice,
+      record.arti_rp,
+      record.arti_ooc,
+      record.arti_ic,
+      record.situasi_kalah,
+      record.situasi_info,
+      record.karakter,
+      record.alasan,
+      record.jadwal,
+      record.siap_ban,
+      record.gk_gila_war
+    ]
+  );
+  return rows[0];
+}
+
+export async function getRegistrationStatusByCode(kode) {
+  const normalized = String(kode || '').trim().toUpperCase();
+  if (isLocalTestDb()) {
+    const db = readLocalDb();
+    const found = db.registrations.find((r) => String(r.kode).toUpperCase() === normalized);
+    if (!found) return null;
+    return {
+      kode: found.kode,
+      nama_mc: found.nama_mc,
+      status: found.status,
+      decision_note: found.decision_note || '',
+      created_at: found.created_at,
+      updated_at: found.updated_at
+    };
+  }
+
+  const pool = await getPool();
+  const { rows } = await pool.query(
+    `SELECT kode, nama_mc, status, COALESCE(decision_note, '') AS decision_note, created_at, updated_at
+     FROM registrations
+     WHERE UPPER(kode) = $1
+     LIMIT 1`,
+    [normalized]
+  );
+  return rows[0] || null;
+}
+
+export async function getRegistrationById(id) {
+  if (isLocalTestDb()) {
+    const db = readLocalDb();
+    return db.registrations.find((r) => String(r.id) === String(id)) || null;
+  }
+
+  const pool = await getPool();
+  const { rows } = await pool.query(
+    `SELECT id::text, kode, status, nama_mc, COALESCE(decision_note, '') AS decision_note,
+            last_notified_status, discord_notified_at, discord_error, created_at, updated_at
+     FROM registrations
+     WHERE id = $1
+     LIMIT 1`,
+    [id]
+  );
+  return rows[0] || null;
+}
+
+export async function listRegistrations({ status, q } = {}) {
+  if (isLocalTestDb()) {
+    const db = readLocalDb();
+    let list = [...db.registrations];
+    if (status && status !== 'Semua') {
+      list = list.filter((r) => r.status === status);
+    }
+    if (q) {
+      const needle = q.toLowerCase();
+      list = list.filter((r) => JSON.stringify(r).toLowerCase().includes(needle));
+    }
+    return list;
+  }
+
+  const pool = await getPool();
+  const where = [];
+  const params = [];
+  if (status && status !== 'Semua') {
+    params.push(status);
+    where.push(`status = $${params.length}`);
+  }
+  if (q) {
+    params.push(`%${q}%`);
+    where.push(`(
+      nama_irl ILIKE $${params.length}
+      OR nama_mc ILIKE $${params.length}
+      OR kontak ILIKE $${params.length}
+      OR kode ILIKE $${params.length}
+      OR karakter ILIKE $${params.length}
+      OR alasan ILIKE $${params.length}
+    )`);
+  }
+  const sql = `
+    SELECT id::text, kode, status, nama_irl, nama_mc, versi, umur, kontak,
+           pengalaman, voice, arti_rp, arti_ooc, arti_ic, situasi_kalah,
+           situasi_info, karakter, alasan, jadwal, siap_ban, gk_gila_war,
+           COALESCE(decision_note, '') AS decision_note,
+           last_notified_status, discord_notified_at, discord_error,
+           created_at, updated_at
+    FROM registrations
+    ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+    ORDER BY created_at DESC
+    LIMIT 500
+  `;
+  const { rows } = await pool.query(sql, params);
+  return rows;
+}
+
+export async function updateRegistrationStatus(id, status, decisionNote) {
+  const hasNote = typeof decisionNote === 'string';
+  const cleanNote = hasNote ? decisionNote.trim().slice(0, 500) : null;
+
+  if (isLocalTestDb()) {
+    const db = readLocalDb();
+    const idx = db.registrations.findIndex((r) => String(r.id) === String(id));
+    if (idx === -1) return null;
+    db.registrations[idx].status = status;
+    if (hasNote) db.registrations[idx].decision_note = cleanNote;
+    db.registrations[idx].updated_at = new Date().toISOString();
+    writeLocalDb(db);
+    return db.registrations[idx];
+  }
+
+  const pool = await getPool();
+  const { rows } = await pool.query(
+    `UPDATE registrations
+     SET status = $1,
+         decision_note = COALESCE($2, decision_note),
+         updated_at = NOW()
+     WHERE id = $3
+     RETURNING id::text, kode, status, nama_mc, COALESCE(decision_note, '') AS decision_note,
+               last_notified_status, discord_notified_at, discord_error, updated_at`,
+    [status, cleanNote, id]
+  );
+  return rows[0] || null;
+}
+
+export async function recordDiscordNotificationResult(id, { sent, status, error }) {
+  if (isLocalTestDb()) {
+    const db = readLocalDb();
+    const idx = db.registrations.findIndex((r) => String(r.id) === String(id));
+    if (idx === -1) return null;
+    if (sent) {
+      db.registrations[idx].last_notified_status = status;
+      db.registrations[idx].discord_notified_at = new Date().toISOString();
+      db.registrations[idx].discord_error = null;
+    } else {
+      db.registrations[idx].discord_error = error || 'Gagal mengirim notifikasi Discord.';
+    }
+    writeLocalDb(db);
+    return db.registrations[idx];
+  }
+
+  const pool = await getPool();
+  if (sent) {
+    const { rows } = await pool.query(
+      `UPDATE registrations
+       SET last_notified_status = $1,
+           discord_notified_at = NOW(),
+           discord_error = NULL
+       WHERE id = $2
+       RETURNING id::text, kode, status, nama_mc, COALESCE(decision_note, '') AS decision_note,
+                 last_notified_status, discord_notified_at, discord_error, updated_at`,
+      [status, id]
+    );
+    return rows[0] || null;
+  }
+
+  const { rows } = await pool.query(
+    `UPDATE registrations
+     SET discord_error = $1
+     WHERE id = $2
+     RETURNING id::text, kode, status, nama_mc, COALESCE(decision_note, '') AS decision_note,
+               last_notified_status, discord_notified_at, discord_error, updated_at`,
+    [String(error || 'Gagal mengirim notifikasi Discord.').slice(0, 500), id]
+  );
+  return rows[0] || null;
+}
+
+export async function deleteRegistration(id) {
+  if (isLocalTestDb()) {
+    const db = readLocalDb();
+    const idx = db.registrations.findIndex((r) => String(r.id) === String(id));
+    if (idx === -1) return false;
+    db.registrations.splice(idx, 1);
+    writeLocalDb(db);
+    return true;
+  }
+
+  const pool = await getPool();
+  const { rowCount } = await pool.query('DELETE FROM registrations WHERE id = $1', [id]);
+  return rowCount > 0;
+}
+
+export async function getSiteConfig() {
+  if (isLocalTestDb()) {
+    const db = readLocalDb();
+    return db.site_config?.main || null;
+  }
+
+  const pool = await getPool();
+  const { rows } = await pool.query("SELECT value FROM site_config WHERE key = 'main'");
+  return rows[0]?.value || null;
+}
+
+export async function saveSiteConfig(configObj) {
+  if (isLocalTestDb()) {
+    const db = readLocalDb();
+    db.site_config = db.site_config || {};
+    db.site_config.main = configObj;
+    writeLocalDb(db);
+    return configObj;
+  }
+
+  const pool = await getPool();
+  await pool.query(
+    `INSERT INTO site_config (key, value, updated_at)
+     VALUES ('main', $1::jsonb, NOW())
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+    [JSON.stringify(configObj)]
+  );
+  return configObj;
+}
