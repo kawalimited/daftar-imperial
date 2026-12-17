@@ -5,109 +5,108 @@
 @keyframes bob { 50% { transform: translateY(-5px); } }
 
 @keyframes khPulse {
-  0% { box-shadow: 0 0 0 0 rgba(98, 210, 75, 0.7); }
-  70% { box-shadow: 0 0 0 7px rgba(98, 210, 75, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(98, 210, 75, 0.65); }
+  70% { box-shadow: 0 0 0 6px rgba(98, 210, 75, 0); }
   100% { box-shadow: 0 0 0 0 rgba(98, 210, 75, 0); }
 }
 
 .btn {
   transition:
-    transform 0.22s var(--ease-out),
-    box-shadow 0.22s var(--ease-out),
-    background-color 0.22s var(--ease-io),
-    border-color 0.22s var(--ease-io),
-    opacity 0.22s var(--ease-io);
+    transform 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out),
+    background-color 0.2s var(--ease-io),
+    border-color 0.2s var(--ease-io),
+    opacity 0.2s var(--ease-io);
 }
 
 .btn:active,
 .btn.is-pressed {
-  transform: translate(2px, 2px) scale(0.965);
-  box-shadow: 1px 1px 0 var(--line);
-  transition-duration: 0.1s;
+  transform: translate(2px, 2px) scale(0.97);
+  box-shadow: 1px 1px 0 #1f0507;
+  transition-duration: 0.08s;
 }
 
 .kh-rip {
   position: absolute;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.22);
   transform: scale(0);
-  animation: khRip 0.5s var(--ease-out) forwards;
+  animation: khRip 0.45s var(--ease-out) forwards;
   pointer-events: none;
 }
 
 @keyframes khRip {
-  to { transform: scale(3.2); opacity: 0; }
+  to { transform: scale(3); opacity: 0; }
 }
 
-.blk, .card, details, nav a, footer {
+.blk, .card, details, nav a {
   transition:
-    transform 0.28s var(--ease-out),
-    box-shadow 0.28s var(--ease-out),
-    border-color 0.25s var(--ease-io),
-    background-color 0.25s var(--ease-io);
+    transform 0.24s var(--ease-out),
+    border-color 0.22s var(--ease-io),
+    background-color 0.22s var(--ease-io);
 }
 
 input, select, textarea {
   transition:
-    border-color 0.22s var(--ease-io),
-    box-shadow 0.22s var(--ease-io),
-    background-color 0.22s var(--ease-io);
+    border-color 0.2s var(--ease-io),
+    box-shadow 0.2s var(--ease-io),
+    background-color 0.2s var(--ease-io);
 }
 
 input:focus, select:focus, textarea:focus {
   outline: none;
   border-color: var(--gr);
-  box-shadow: 0 0 0 3px rgba(212, 21, 28, 0.22);
+  box-shadow: 0 0 0 3px rgba(212, 21, 28, 0.2);
   background: #100606;
 }
 
-dialog[open] { animation: khModalIn 0.28s var(--ease-out) both; }
-dialog[open]::backdrop { animation: khFadeIn 0.24s var(--ease-io) both; }
+dialog[open] { animation: khModalIn 0.24s var(--ease-out) both; }
+dialog[open]::backdrop { animation: khFadeIn 0.2s var(--ease-io) both; }
 @keyframes khModalIn {
-  from { opacity: 0; transform: translateY(10px) scale(0.965); }
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @keyframes khFadeIn { from { opacity: 0; } to { opacity: 1; } }
 
-#adm:not([hidden]) { animation: khFadeIn 0.24s var(--ease-out) both; }
+#adm:not([hidden]) { animation: khFadeIn 0.22s var(--ease-out) both; }
 [data-p]:not([hidden]),
 .form-step:not([hidden]),
 .players-box:not([hidden]),
 .status-card-res:not([hidden]) {
-  animation: khPaneIn 0.26s var(--ease-out) both;
+  animation: khPaneIn 0.22s var(--ease-out) both;
 }
 @keyframes khPaneIn {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(5px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-details > summary { transition: color 0.2s var(--ease-io), opacity 0.2s var(--ease-io); }
-details[open] > summary ~ * { animation: khDetailsIn 0.28s var(--ease-out) both; }
+details > summary { transition: color 0.18s var(--ease-io), opacity 0.18s var(--ease-io); }
+details[open] > summary ~ * { animation: khDetailsIn 0.22s var(--ease-out) both; }
 @keyframes khDetailsIn {
   from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* Scroll Reveal (JS adds .kh-anim to html when ready) */
+/* Scroll Reveal (one-shot via JS IntersectionObserver) */
 .kh-anim .rv {
   opacity: 0;
-  transform: translate3d(0, 16px, 0);
-  transition: opacity 0.62s var(--ease-out), transform 0.62s var(--ease-out);
-  transition-delay: calc(var(--stagger, 0) * 65ms);
+  transform: translate3d(0, 14px, 0);
+  transition: opacity 0.52s var(--ease-out), transform 0.52s var(--ease-out);
+  transition-delay: calc(var(--stagger, 0) * 55ms);
 }
 
 .kh-anim .rv-down {
   opacity: 0;
   transform: translate3d(0, -10px, 0);
-  transition: opacity 0.56s var(--ease-out), transform 0.56s var(--ease-out);
-  transition-delay: calc(var(--stagger, 0) * 65ms);
+  transition: opacity 0.48s var(--ease-out), transform 0.48s var(--ease-out);
+  transition-delay: calc(var(--stagger, 0) * 55ms);
 }
 
 .kh-anim .rv-scale {
   opacity: 0;
-  transform: scale(0.97);
-  transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out);
-  transition-delay: calc(var(--stagger, 0) * 65ms);
+  transform: scale(0.975);
+  transition: opacity 0.5s var(--ease-out), transform 0.5s var(--ease-out);
+  transition-delay: calc(var(--stagger, 0) * 55ms);
 }
 
 .kh-anim .rv.is-visible,
