@@ -120,7 +120,7 @@ function pingMinecraftTcp(host, port, timeoutMs = 3500) {
             max: Number(parsed.players?.max ?? 0),
             list: sample
           },
-          version: String(parsed.version?.name || 'Java Edition'),
+          version: String(parsed.version?.name || 'Paper 1.20 - 26.3'),
           motd: extractMotd(parsed.description)
         });
       } catch (err) {
@@ -156,7 +156,7 @@ async function fetchMcStatusFallback(host, port) {
             list
           }
         : { online: 0, max: 0, list: [] },
-      version: String(data.version?.name_clean || data.version?.name_raw || 'Java Edition'),
+      version: String(data.version?.name_clean || data.version?.name_raw || 'Paper 1.20 - 26.3'),
       motd: String(data.motd?.clean || '')
     };
   } finally {
