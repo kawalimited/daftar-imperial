@@ -45,7 +45,8 @@ const requiredFiles = [
   'api/admin/logout.js',
   'api/admin/session.js',
   'api/admin/submissions.js',
-  'api/admin/config.js'
+  'api/admin/config.js',
+  'api/admin/auto-acc.js'
 ];
 
 for (const rel of requiredFiles) {
