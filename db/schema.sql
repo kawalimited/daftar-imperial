@@ -26,6 +26,13 @@ CREATE TABLE IF NOT EXISTS registrations (
   last_notified_status VARCHAR(20),
   discord_notified_at TIMESTAMPTZ,
   discord_error TEXT,
+  whitelist_status VARCHAR(24) CHECK (whitelist_status IN ('pending', 'command_sent', 'success', 'failed')),
+  whitelist_method VARCHAR(10) CHECK (whitelist_method IN ('api', 'rcon')),
+  whitelist_username VARCHAR(32),
+  whitelist_attempts INTEGER NOT NULL DEFAULT 0,
+  whitelist_error TEXT,
+  whitelist_last_attempt_at TIMESTAMPTZ,
+  whitelist_processed_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -35,10 +42,18 @@ ALTER TABLE registrations ADD COLUMN IF NOT EXISTS decision_note TEXT NOT NULL D
 ALTER TABLE registrations ADD COLUMN IF NOT EXISTS last_notified_status VARCHAR(20);
 ALTER TABLE registrations ADD COLUMN IF NOT EXISTS discord_notified_at TIMESTAMPTZ;
 ALTER TABLE registrations ADD COLUMN IF NOT EXISTS discord_error TEXT;
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS whitelist_status VARCHAR(24);
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS whitelist_method VARCHAR(10);
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS whitelist_username VARCHAR(32);
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS whitelist_attempts INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS whitelist_error TEXT;
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS whitelist_last_attempt_at TIMESTAMPTZ;
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS whitelist_processed_at TIMESTAMPTZ;
 
 CREATE INDEX IF NOT EXISTS idx_registrations_created_at ON registrations (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_registrations_status ON registrations (status);
 CREATE INDEX IF NOT EXISTS idx_registrations_kode ON registrations (kode);
+CREATE INDEX IF NOT EXISTS idx_registrations_whitelist_status ON registrations (whitelist_status);
 
 CREATE TABLE IF NOT EXISTS site_config (
   key VARCHAR(40) PRIMARY KEY,
