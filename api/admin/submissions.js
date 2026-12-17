@@ -1,6 +1,7 @@
 import { readJsonBody, requireAdmin, sendJson } from '../_lib/auth.js';
 import {
   deleteRegistration,
+  getAutoAccSetting,
   getRegistrationById,
   listRegistrations,
   markWhitelistPending,
@@ -56,7 +57,7 @@ export default async function handler(req, res) {
       // 1. Update interview status & decision note (NEVER rolled back by Discord or Whitelist failure)
       let updated = retryWhitelist
         ? existing
-        : await updateRegistrationStatus(id, status, decisionNote);
+        : await updateRegistrationStatus(id, status, decisionNote, 'manual');
       let discord = { skipped: true, sent: false };
       let whitelist = { skipped: true, status: existing.whitelist_status || null };
 
@@ -81,15 +82,17 @@ export default async function handler(req, res) {
         }
       }
 
-      // 3. Automatic Minecraft Whitelist (idempotent; only for accepted applicants)
+      // 3. Auto Whitelist follows AUTO ACC setting:
+      //    - On explicit admin retry button (retryWhitelist=true), always allow retry without changing interview status.
+      //    - On manual accept (status='Diterima'), ONLY auto-run whitelist when AUTO ACC is ON.
+      const autoAcc = await getAutoAccSetting();
       const shouldRunWhitelist =
         (retryWhitelist && updated.status === 'Diterima') ||
-        (status === 'Diterima' && !ACTIVE_WHITELIST_STATES.has(existing.whitelist_status));
+        (autoAcc.enabled && status === 'Diterima' && !ACTIVE_WHITELIST_STATES.has(existing.whitelist_status));
 
       if (shouldRunWhitelist) {
         const cfgCheck = resolveWhitelistConfig();
         if (!cfgCheck.configured && !retryWhitelist) {
-          // Whitelist feature not configured yet; leave status untouched without failing interview acceptance
           whitelist = {
             skipped: true,
             status: existing.whitelist_status || null,
