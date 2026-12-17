@@ -21,8 +21,10 @@ export function renderSite(state) {
   const ipParts = String(state.ip || '').split(':');
   if ($('s2')) $('s2').textContent = state.ip || 'Segera diumumkan';
   if ($('s_port')) $('s_port').textContent = ipParts[1] || '25565';
-  if ($('s3')) $('s3').textContent = state.ver || 'Paper 1.20 - 26.3';
-  if ($('adm_srv_ver')) $('adm_srv_ver').textContent = state.ver || 'Paper 1.20 - 26.3';
+  const rawVer = String(state.ver || '').trim();
+  const displayVer = !rawVer || rawVer.toLowerCase() === 'java edition' ? 'Paper 1.20 - 26.3' : rawVer;
+  if ($('s3')) $('s3').textContent = displayVer;
+  if ($('adm_srv_ver')) $('adm_srv_ver').textContent = displayVer;
   if ($('s4')) $('s4').textContent = state.slot || '-';
   if ($('cip')) $('cip').hidden = !state.ip;
 
