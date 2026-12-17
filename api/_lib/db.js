@@ -55,6 +55,8 @@ async function getPool() {
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
       ALTER TABLE registrations ADD COLUMN IF NOT EXISTS decision_note TEXT NOT NULL DEFAULT '';
+      ALTER TABLE registrations ADD COLUMN IF NOT EXISTS decision_source VARCHAR(16);
+      ALTER TABLE registrations ADD COLUMN IF NOT EXISTS decided_at TIMESTAMPTZ;
       ALTER TABLE registrations ADD COLUMN IF NOT EXISTS last_notified_status VARCHAR(20);
       ALTER TABLE registrations ADD COLUMN IF NOT EXISTS discord_notified_at TIMESTAMPTZ;
       ALTER TABLE registrations ADD COLUMN IF NOT EXISTS discord_error TEXT;
@@ -106,6 +108,8 @@ export async function insertRegistration(record) {
       kode: record.kode,
       status: 'Baru',
       decision_note: '',
+      decision_source: null,
+      decided_at: null,
       last_notified_status: null,
       discord_notified_at: null,
       discord_error: null,
@@ -197,7 +201,8 @@ export async function getRegistrationById(id) {
   const { rows } = await pool.query(
     `SELECT id::text, kode, status, nama_mc, COALESCE(decision_note, '') AS decision_note,
             last_notified_status, discord_notified_at, discord_error,
-            whitelist_status, whitelist_method, whitelist_username,
+            decision_source, decided_at,
+           whitelist_status, whitelist_method, whitelist_username,
             COALESCE(whitelist_attempts, 0) AS whitelist_attempts,
             whitelist_error, whitelist_last_attempt_at, whitelist_processed_at,
             created_at, updated_at
@@ -247,6 +252,7 @@ export async function listRegistrations({ status, q } = {}) {
            situasi_info, karakter, alasan, jadwal, siap_ban, gk_gila_war,
            COALESCE(decision_note, '') AS decision_note,
            last_notified_status, discord_notified_at, discord_error,
+           decision_source, decided_at,
            whitelist_status, whitelist_method, whitelist_username,
            COALESCE(whitelist_attempts, 0) AS whitelist_attempts,
            whitelist_error, whitelist_last_attempt_at, whitelist_processed_at,
@@ -260,17 +266,22 @@ export async function listRegistrations({ status, q } = {}) {
   return rows;
 }
 
-export async function updateRegistrationStatus(id, status, decisionNote) {
+export async function updateRegistrationStatus(id, status, decisionNote, decisionSource = 'manual') {
   const hasNote = typeof decisionNote === 'string';
   const cleanNote = hasNote ? decisionNote.trim().slice(0, 500) : null;
+  const isDecided = status === 'Diterima' || status === 'Ditolak';
+  const sourceVal = isDecided ? (decisionSource === 'auto' ? 'auto' : 'manual') : null;
 
   if (isLocalTestDb()) {
     const db = readLocalDb();
     const idx = db.registrations.findIndex((r) => String(r.id) === String(id));
     if (idx === -1) return null;
+    const now = new Date().toISOString();
     db.registrations[idx].status = status;
+    db.registrations[idx].decision_source = sourceVal;
+    db.registrations[idx].decided_at = isDecided ? now : null;
     if (hasNote) db.registrations[idx].decision_note = cleanNote;
-    db.registrations[idx].updated_at = new Date().toISOString();
+    db.registrations[idx].updated_at = now;
     writeLocalDb(db);
     return db.registrations[idx];
   }
@@ -280,15 +291,18 @@ export async function updateRegistrationStatus(id, status, decisionNote) {
     `UPDATE registrations
      SET status = $1,
          decision_note = COALESCE($2, decision_note),
+         decision_source = $4,
+         decided_at = CASE WHEN $4::text IS NULL THEN NULL ELSE NOW() END,
          updated_at = NOW()
      WHERE id = $3
      RETURNING id::text, kode, status, nama_mc, COALESCE(decision_note, '') AS decision_note,
                last_notified_status, discord_notified_at, discord_error,
-               whitelist_status, whitelist_method, whitelist_username,
+               decision_source, decided_at,
+           whitelist_status, whitelist_method, whitelist_username,
                COALESCE(whitelist_attempts, 0) AS whitelist_attempts,
                whitelist_error, whitelist_last_attempt_at, whitelist_processed_at,
                updated_at`,
-    [status, cleanNote, id]
+    [status, cleanNote, id, sourceVal]
   );
   return rows[0] || null;
 }
@@ -319,7 +333,8 @@ export async function recordDiscordNotificationResult(id, { sent, status, error 
        WHERE id = $2
        RETURNING id::text, kode, status, nama_mc, COALESCE(decision_note, '') AS decision_note,
                  last_notified_status, discord_notified_at, discord_error,
-               whitelist_status, whitelist_method, whitelist_username,
+               decision_source, decided_at,
+           whitelist_status, whitelist_method, whitelist_username,
                COALESCE(whitelist_attempts, 0) AS whitelist_attempts,
                whitelist_error, whitelist_last_attempt_at, whitelist_processed_at,
                updated_at`,
@@ -334,7 +349,8 @@ export async function recordDiscordNotificationResult(id, { sent, status, error 
      WHERE id = $2
      RETURNING id::text, kode, status, nama_mc, COALESCE(decision_note, '') AS decision_note,
                last_notified_status, discord_notified_at, discord_error,
-               whitelist_status, whitelist_method, whitelist_username,
+               decision_source, decided_at,
+           whitelist_status, whitelist_method, whitelist_username,
                COALESCE(whitelist_attempts, 0) AS whitelist_attempts,
                whitelist_error, whitelist_last_attempt_at, whitelist_processed_at,
                updated_at`,
@@ -417,7 +433,8 @@ export async function markWhitelistPending(id, { method, username }) {
      WHERE id = $3
      RETURNING id::text, kode, status, nama_mc, COALESCE(decision_note, '') AS decision_note,
                last_notified_status, discord_notified_at, discord_error,
-               whitelist_status, whitelist_method, whitelist_username,
+               decision_source, decided_at,
+           whitelist_status, whitelist_method, whitelist_username,
                COALESCE(whitelist_attempts, 0) AS whitelist_attempts,
                whitelist_error, whitelist_last_attempt_at, whitelist_processed_at,
                updated_at`,
@@ -454,11 +471,80 @@ export async function recordWhitelistResult(id, { status, method, username, erro
      WHERE id = $5
      RETURNING id::text, kode, status, nama_mc, COALESCE(decision_note, '') AS decision_note,
                last_notified_status, discord_notified_at, discord_error,
-               whitelist_status, whitelist_method, whitelist_username,
+               decision_source, decided_at,
+           whitelist_status, whitelist_method, whitelist_username,
                COALESCE(whitelist_attempts, 0) AS whitelist_attempts,
                whitelist_error, whitelist_last_attempt_at, whitelist_processed_at,
                updated_at`,
     [status, method || null, username || null, cleanErr, id]
   );
   return rows[0] || null;
+}
+
+export async function getAutoAccSetting() {
+  if (isLocalTestDb()) {
+    const db = readLocalDb();
+    const val = db.site_config?.auto_acc;
+    return {
+      enabled: Boolean(val?.enabled),
+      updated_at: val?.updated_at || null
+    };
+  }
+
+  const pool = await getPool();
+  const { rows } = await pool.query("SELECT value FROM site_config WHERE key = 'auto_acc'");
+  const val = rows[0]?.value;
+  return {
+    enabled: Boolean(val?.enabled),
+    updated_at: val?.updated_at || null
+  };
+}
+
+export async function saveAutoAccSetting(enabled) {
+  const payload = {
+    enabled: Boolean(enabled),
+    updated_at: new Date().toISOString()
+  };
+  if (isLocalTestDb()) {
+    const db = readLocalDb();
+    db.site_config = db.site_config || {};
+    db.site_config.auto_acc = payload;
+    writeLocalDb(db);
+    return payload;
+  }
+
+  const pool = await getPool();
+  await pool.query(
+    `INSERT INTO site_config (key, value, updated_at)
+     VALUES ('auto_acc', $1::jsonb, NOW())
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+    [JSON.stringify(payload)]
+  );
+  return payload;
+}
+
+export async function hasDuplicateRegistration({ nama_mc, kontak, excludeId }) {
+  const mc = String(nama_mc || '').trim().toLowerCase();
+  const kt = String(kontak || '').trim().toLowerCase();
+  if (!mc && !kt) return false;
+
+  if (isLocalTestDb()) {
+    const db = readLocalDb();
+    return db.registrations.some((r) => {
+      if (excludeId && String(r.id) === String(excludeId)) return false;
+      const sameMc = mc && String(r.nama_mc || '').trim().toLowerCase() === mc;
+      const sameKt = kt && String(r.kontak || '').trim().toLowerCase() === kt;
+      return sameMc || sameKt;
+    });
+  }
+
+  const pool = await getPool();
+  const { rows } = await pool.query(
+    `SELECT 1 FROM registrations
+     WHERE id <> $1
+       AND (LOWER(TRIM(nama_mc)) = $2 OR LOWER(TRIM(kontak)) = $3)
+     LIMIT 1`,
+    [excludeId, mc, kt]
+  );
+  return rows.length > 0;
 }
