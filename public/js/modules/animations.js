@@ -17,7 +17,7 @@ export function initAnimations() {
     rip.style.left = `${e.clientX - rect.left - size / 2}px`;
     rip.style.top = `${e.clientY - rect.top - size / 2}px`;
     btn.appendChild(rip);
-    setTimeout(() => rip.remove(), 520);
+    setTimeout(() => rip.remove(), 480);
   });
 
   const clearPress = () => {
@@ -30,22 +30,21 @@ export function initAnimations() {
   function getObserver() {
     if (observer) return observer;
     observer = new IntersectionObserver(
-      (entries) => {
+      (entries, obs) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             entry.target.classList.add('is-visible');
-          } else {
-            entry.target.classList.remove('is-visible');
+            obs.unobserve(entry.target);
           }
         }
       },
-      { threshold: 0.08, rootMargin: '0px 0px -24px 0px' }
+      { threshold: 0.08, rootMargin: '0px 0px -20px 0px' }
     );
     return observer;
   }
 
   function tagReveal(el, cls, staggerIdx) {
-    if (!el) return;
+    if (!el || el.classList.contains('is-visible')) return;
     if (
       !el.classList.contains('rv') &&
       !el.classList.contains('rv-down') &&
@@ -61,7 +60,7 @@ export function initAnimations() {
 
   function observeAll() {
     tagReveal(document.querySelector('nav .brand'), 'rv-down', 0);
-    tagReveal(document.querySelector('.hero .hg > div:first-child'), 'rv', 0);
+    tagReveal(document.querySelector('.hero .hero-copy'), 'rv', 0);
     tagReveal(document.querySelector('.hero .srv'), 'rv-scale', 1);
 
     document.querySelectorAll('main section .head').forEach((el) => tagReveal(el, 'rv', 0));
@@ -76,7 +75,7 @@ export function initAnimations() {
     tagReveal(document.getElementById('status-form'), 'rv', 0);
     document.querySelectorAll('#komunitas .comm-card').forEach((el, i) => tagReveal(el, 'rv', i));
     document.querySelectorAll('#faq details').forEach((el, i) => tagReveal(el, 'rv', Math.min(i, 5)));
-    tagReveal(document.querySelector('footer'), 'rv', 0);
+    tagReveal(document.querySelector('footer .ft-inner'), 'rv', 0);
   }
 
   const ruEl = document.getElementById('ru');
