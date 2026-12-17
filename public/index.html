@@ -36,8 +36,8 @@
 
 <header class="hero">
   <div class="w hg">
-    <div>
-      <div class="eye" style="margin-bottom:14px">IMPERIAL HARDCORE • JAVA EDITION</div>
+    <div class="hero-copy">
+      <div class="eye hero-eyebrow">IMPERIAL HARDCORE • JAVA EDITION</div>
       <div class="eye">Pendaftaran member baru</div>
       <h1 style="margin-top:8px">Gabung <span class="hl" id="hn">Imperial Hardcore</span></h1>
       <p id="ht" style="margin-top:14px;font-size:17px">Server Minecraft Java Edition dengan sistem roleplay hardcore, seleksi member, dan konsekuensi permainan yang tegas.</p>
@@ -50,29 +50,37 @@
 
     <div class="blk srv">
       <div class="srv-head">
-        <h3 style="margin:0">Info server</h3>
-        <span class="live-pill">
+        <h3>Info server</h3>
+        <span class="live-pill" id="srv_pill">
           <span class="dot-live" id="srv_dot" aria-hidden="true"></span>
-          <span id="srv_live_label">MEMERIKSA</span>
+          <span id="srv_live_label">CHECKING</span>
         </span>
       </div>
       <div class="it"><span>Status pendaftaran</span><span class="st" id="s1" style="background: rgb(98, 210, 75);">Dibuka</span></div>
       <div class="it"><span>IP server</span><b id="s2">basic.raehost.com:19209</b></div>
       <div class="it"><span>Port</span><b id="s_port">19209</b></div>
-      <div class="it"><span>Versi</span><b id="s3">Java Edition</b></div>
+      <div class="it"><span>Versi</span><b id="s3">Paper 1.20 - 26.3</b></div>
       <div class="it"><span>Platform</span><b>Java Edition Only</b></div>
-      <div class="it"><span>Player Online</span><b id="srv_players_count">-</b></div>
       <div class="it"><span>Slot tersisa</span><b id="s4">-</b></div>
-      <button class="btn alt sm players-toggle" id="srv_players_btn" type="button" aria-expanded="false" aria-controls="srv_players_panel">
-        <span>Lihat Daftar Pemain</span>
-        <span class="chev" aria-hidden="true">▾</span>
-      </button>
-      <div class="players-box" id="srv_players_panel" hidden="">
-        <div class="players-list" id="srv_players_list"><small style="color:var(--mut)">Memuat daftar pemain...</small></div>
+
+      <div class="players-row">
+        <button class="players-toggle" id="srv_players_btn" type="button" aria-expanded="false" aria-controls="srv_players_panel">
+          <span class="players-toggle-left">Player Online</span>
+          <span class="players-toggle-right">
+            <span id="srv_players_count">-</span>
+            <span class="chev" aria-hidden="true">▾</span>
+          </span>
+        </button>
+        <div class="players-box" id="srv_players_panel" hidden="" role="region" aria-label="Daftar pemain online">
+          <div class="players-list" id="srv_players_list">
+            <div class="players-empty">Memuat daftar pemain...</div>
+          </div>
+        </div>
       </div>
+
       <div class="srv-meta">
         <span id="srv_checked_at">Diperiksa: -</span>
-        <div class="row" style="margin:0;gap:8px">
+        <div class="srv-actions">
           <button class="btn alt sm" id="srv_refresh_btn" type="button">Refresh</button>
           <button class="btn alt sm" id="cip" type="button">Salin IP</button>
         </div>
@@ -200,7 +208,41 @@
 
 <section id="faq"><div class="head"><div class="eye">FAQ</div><h2>Sering Ditanya</h2></div><details><summary>Apakah Bedrock bisa bergabung?</summary><p>Tidak. Server ini khusus Minecraft Java Edition.</p></details><details><summary>Apakah pendaftaran langsung diterima?</summary><p>Tidak. Setiap formulir ditinjau pengurus dan dapat dilanjutkan dengan interview.</p></details><details><summary>Apa yang dinilai saat interview?</summary><p>Pemahaman roleplay, konsep karakter, sikap terhadap pemain lain, dan komitmen mematuhi rules.</p></details><details><summary>Berapa lama review pendaftaran?</summary><p>Tergantung antrean pengurus. Pengurus akan menghubungimu lewat kontak yang kamu isi.</p></details><details><summary>Kalau ditolak, boleh daftar lagi?</summary><p>Boleh. Perbaiki jawabanmu sesuai catatan pengurus lalu daftar ulang.</p></details><details><summary>Apakah gratis?</summary><p>Tanyakan ke pengurus untuk ketentuan terbaru.</p></details></section>
 </main>
-<footer><div class="w" id="ft"><b>Imperial Hardcore</b> · Minecraft Java Edition Roleplay Hardcore. Jangan bagikan password akunmu kepada siapa pun.</div></footer>
+
+<footer id="ft">
+  <div class="w ft-inner">
+    <div>
+      <div class="ft-brand">
+        <img id="ft_logo" src="/assets/logos/imperial-hardcore-logo.jpg" alt="Logo Imperial Hardcore">
+        <span id="ft_name">Imperial Hardcore</span>
+      </div>
+      <p class="ft-desc">Server Minecraft Java Edition Roleplay Hardcore dengan sistem seleksi member. Jangan bagikan password akunmu kepada siapa pun.</p>
+    </div>
+    <div class="ft-col">
+      <h3>Navigasi</h3>
+      <ul class="ft-links">
+        <li><a href="#kenapa">Tentang Server</a></li>
+        <li><a href="#cara">Cara Join</a></li>
+        <li><a href="#aturan">Rules Server</a></li>
+        <li><a href="#daftar">Formulir Daftar</a></li>
+        <li><a href="#cek-status">Cek Status</a></li>
+        <li><a href="#faq">FAQ</a></li>
+      </ul>
+    </div>
+    <div class="ft-col">
+      <h3>Komunitas</h3>
+      <ul class="ft-links">
+        <li><a id="ft_dc_link" href="https://discord.gg/Vg2wxqcYMR" target="_blank" rel="noopener">Discord Resmi</a></li>
+        <li><a id="ft_wa_link" href="https://wa.me/6287830648502" target="_blank" rel="noopener">WhatsApp Pengurus</a></li>
+        <li><a href="#admin">Panel Pengurus</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="w ft-bottom">
+    <span>&copy; 2026 <b id="ft_copy_name">Imperial Hardcore</b> · Java Edition Only</span>
+    <span>Paper 1.20 - 26.3</span>
+  </div>
+</footer>
 
 <dialog id="ok"><h3 id="okt"></h3><p id="okp"></p><p>Kode pendaftaranmu <b id="kd" style="color:var(--gold)"></b>. Simpan kode ini.</p><pre id="msg" hidden=""></pre><div class="row" style="margin:12px 0 0"><button class="btn" id="cpk" type="button">Salin kode</button><a class="btn alt" id="st_jump" href="#cek-status">Cek status</a><a class="btn alt" id="wa2" target="_blank" rel="noopener">Kirim via WhatsApp</a><button class="btn alt" id="cp" type="button">Salin pesan</button><button class="btn alt" id="cx" type="button">Tutup</button></div></dialog>
 <dialog id="lg"><form id="lf"><h3>Login Pengurus</h3><label>Password<input id="pw" type="password" autocomplete="current-password" required=""></label><div class="err" id="le" role="alert"></div><button class="btn">Masuk</button><button type="button" class="btn alt" id="lc">Batal</button></form></dialog>
@@ -211,11 +253,11 @@
   <div class="adm-srv-bar">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       <span class="dot-live" id="adm_srv_dot" aria-hidden="true"></span>
-      <b>Status Server: <span id="adm_srv_label">MEMERIKSA</span></b>
+      <b>Status Server: <span id="adm_srv_label">CHECKING</span></b>
     </div>
     <div style="display:flex;gap:14px;flex-wrap:wrap;color:var(--mut)">
       <span>Pemain: <b id="adm_srv_players" style="color:var(--fg)">-</b></span>
-      <span>Versi: <b id="adm_srv_ver" style="color:var(--fg)">-</b></span>
+      <span>Versi: <b id="adm_srv_ver" style="color:var(--fg)">Paper 1.20 - 26.3</b></span>
       <span>Diperiksa: <b id="adm_srv_time" style="color:var(--fg)">-</b></span>
     </div>
   </div>
@@ -228,7 +270,7 @@
   <div class="blk"><h3>Pendaftaran masuk</h3><p>Seluruh formulir yang dikirim pemain tersimpan permanen di database PostgreSQL melalui backend Vercel API.</p><div class="row"><button class="btn" id="ib_go" type="button">Muat ulang data</button></div><div class="err" id="ib_e" role="alert"></div></div>
   <div class="blk" style="margin-top:16px"><h3 id="ib_n">Belum dimuat</h3><div class="two" style="margin-top:10px"><input id="ib_q" placeholder="Cari nama atau jawaban..." aria-label="Cari"><select id="ib_f" aria-label="Filter status"><option>Semua</option><option>Baru</option><option>Diterima</option><option>Ditolak</option></select></div><div class="row" style="margin:12px 0 0"><button class="btn alt sm" id="ib_csv" type="button">Unduh CSV</button></div><div id="ib_l"></div></div>
 </div>
-<div data-p="Server"><form class="blk" id="tf"><h3>Info server</h3><div class="two"><label>Nama server<input id="a1"></label><label>Status pendaftaran<select id="a2"><option value="open">Dibuka</option><option value="pause">Jeda sementara</option><option value="closed">Ditutup</option></select></label></div><label>Slogan<input id="a3"></label><div class="two"><label>IP server<input id="a4" placeholder="play.contoh.net"></label><label>Versi<input id="a5" placeholder="1.21.x"></label></div><label>Slot tersisa<input id="a6" placeholder="Contoh: 12 dari 50"></label><label>Logo<input id="a7" type="file" accept="image/*"></label><img id="a8" alt="Logo" style="width:70px;height:70px;object-fit:contain" hidden=""><div class="row" style="margin:0"><button class="btn">Simpan</button><button type="button" class="btn alt" id="a9">Logo awal</button></div></form></div>
+<div data-p="Server"><form class="blk" id="tf"><h3>Info server</h3><div class="two"><label>Nama server<input id="a1"></label><label>Status pendaftaran<select id="a2"><option value="open">Dibuka</option><option value="pause">Jeda sementara</option><option value="closed">Ditutup</option></select></label></div><label>Slogan<input id="a3"></label><div class="two"><label>IP server<input id="a4" placeholder="play.contoh.net"></label><label>Versi<input id="a5" placeholder="Paper 1.20 - 26.3"></label></div><label>Slot tersisa<input id="a6" placeholder="Contoh: 12 dari 50"></label><label>Logo<input id="a7" type="file" accept="image/*"></label><img id="a8" alt="Logo" style="width:70px;height:70px;object-fit:contain" hidden=""><div class="row" style="margin:0"><button class="btn">Simpan</button><button type="button" class="btn alt" id="a9">Logo awal</button></div></form></div>
 <div data-p="Pengumuman"><form class="blk" id="nf"><h3>Tambah pengumuman</h3><label>Judul<input id="n1" required=""></label><label>Isi<textarea id="n2" rows="3" required=""></textarea></label><button class="btn">Terbitkan</button></form><div class="blk" id="nl" style="margin-top:16px"></div></div>
 <div data-p="Aturan"><form class="blk" id="rf"><h3>Aturan</h3><label>Format: "# Judul bab", "## Judul rule", "- poin", "Contoh: ...", "Sanksi: ..."<textarea id="r1" rows="14"></textarea></label><button class="btn">Simpan</button></form></div>
 <div data-p="Kontak"><form class="blk" id="cf"><h3>Kontak</h3><div class="two"><label>WhatsApp pengurus (62...)<input id="c1x"></label><label>Link Discord<input id="c2x"></label></div><button class="btn">Simpan</button></form></div>
