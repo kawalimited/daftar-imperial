@@ -4,7 +4,7 @@ export const DEFAULT_CFG = {
   "logo": "/assets/logos/imperial-hardcore-logo.jpg",
   "status": "open",
   "ip": "basic.raehost.com:19209",
-  "ver": "Java Edition",
+  "ver": "Paper 1.20 - 26.3",
   "slot": "",
   "wa": "6287830648502",
   "discord": "https://discord.gg/Vg2wxqcYMR",
