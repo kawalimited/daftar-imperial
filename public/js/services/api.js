@@ -69,3 +69,14 @@ export function adminSaveConfig(config) {
     body: JSON.stringify(config)
   });
 }
+
+export function adminFetchAutoAcc() {
+  return requestJson('/api/admin/auto-acc');
+}
+
+export function adminSetAutoAcc(enabled) {
+  return requestJson('/api/admin/auto-acc', {
+    method: 'PUT',
+    body: JSON.stringify({ enabled: Boolean(enabled) })
+  });
+}
