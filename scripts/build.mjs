@@ -36,6 +36,7 @@ const requiredFiles = [
   'api/_lib/db.js',
   'api/_lib/discord.js',
   'api/_lib/minecraft.js',
+  'api/_lib/whitelist.js',
   'api/register.js',
   'api/status.js',
   'api/server-status.js',
