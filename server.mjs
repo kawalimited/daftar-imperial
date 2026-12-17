@@ -12,6 +12,7 @@ import adminLogoutHandler from './api/admin/logout.js';
 import adminSessionHandler from './api/admin/session.js';
 import adminSubmissionsHandler from './api/admin/submissions.js';
 import adminConfigHandler from './api/admin/config.js';
+import adminAutoAccHandler from './api/admin/auto-acc.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -37,7 +38,8 @@ const ROUTES = new Map([
   ['/api/admin/logout', adminLogoutHandler],
   ['/api/admin/session', adminSessionHandler],
   ['/api/admin/submissions', adminSubmissionsHandler],
-  ['/api/admin/config', adminConfigHandler]
+  ['/api/admin/config', adminConfigHandler],
+  ['/api/admin/auto-acc', adminAutoAccHandler]
 ]);
 
 const MIME_TYPES = {
@@ -91,7 +93,6 @@ export function createAppServer() {
   });
 }
 
-export default createAppServer();
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT || 3000);
   const server = createAppServer();
