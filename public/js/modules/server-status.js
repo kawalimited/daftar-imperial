@@ -1,7 +1,28 @@
-import { $, esc } from '../utils.js';
+import { $ } from '../utils.js';
 import { fetchServerStatus } from '../services/api.js';
 
 const POLL_INTERVAL_MS = 30_000;
+const SERVER_VERSION_FALLBACK = 'Paper 1.20 - 26.3';
+
+const playerCollator = new Intl.Collator('en', {
+  sensitivity: 'base',
+  numeric: true
+});
+
+export function sortPlayerNames(rawNames) {
+  if (!Array.isArray(rawNames)) return [];
+  const seen = new Set();
+  const unique = [];
+  for (const entry of rawNames) {
+    const name = String(entry ?? '').trim();
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(name);
+  }
+  return unique.sort((a, b) => playerCollator.compare(a, b));
+}
 
 function formatTime(iso) {
   if (!iso) return '-';
@@ -16,7 +37,68 @@ function formatTime(iso) {
   }
 }
 
+export function renderPlayerList(container, sortedNames, { state, onlineCount }) {
+  if (!container) return;
+  container.textContent = '';
+
+  if (state === 'loading') {
+    const msg = document.createElement('div');
+    msg.className = 'players-empty';
+    msg.textContent = 'Memuat daftar pemain...';
+    container.appendChild(msg);
+    return;
+  }
+
+  if (state === 'offline') {
+    const msg = document.createElement('div');
+    msg.className = 'players-empty';
+    msg.textContent = 'Daftar pemain tidak tersedia karena server offline.';
+    container.appendChild(msg);
+    return;
+  }
+
+  if (state === 'error') {
+    const msg = document.createElement('div');
+    msg.className = 'players-empty';
+    msg.textContent = 'Data pemain sementara tidak tersedia.';
+    container.appendChild(msg);
+    return;
+  }
+
+  if (sortedNames.length === 0) {
+    const msg = document.createElement('div');
+    msg.className = 'players-empty';
+    msg.textContent =
+      onlineCount > 0
+        ? 'Daftar nama pemain tidak diekspos oleh server saat ini.'
+        : 'Belum ada pemain online';
+    container.appendChild(msg);
+    return;
+  }
+
+  const frag = document.createDocumentFragment();
+  for (const name of sortedNames) {
+    const item = document.createElement('div');
+    item.className = 'player-item';
+    item.title = name;
+
+    const dot = document.createElement('span');
+    dot.className = 'player-dot';
+    dot.setAttribute('aria-hidden', 'true');
+
+    const label = document.createElement('span');
+    label.className = 'player-name';
+    label.textContent = name;
+
+    item.appendChild(dot);
+    item.appendChild(label);
+    frag.appendChild(item);
+  }
+  container.appendChild(frag);
+}
+
 export function initServerStatus(getState) {
+  const pill = $('srv_pill');
   const dot = $('srv_dot');
   const label = $('srv_live_label');
   const countEl = $('srv_players_count');
@@ -25,6 +107,7 @@ export function initServerStatus(getState) {
   const listEl = $('srv_players_list');
   const checkedEl = $('srv_checked_at');
   const portEl = $('s_port');
+  const verEl = $('s3');
   const refreshBtn = $('srv_refresh_btn');
 
   if (!dot || !label) return;
@@ -32,19 +115,24 @@ export function initServerStatus(getState) {
   let timer = null;
   let inFlight = false;
 
-  function applyPortFromState() {
-    const ip = String(getState()?.ip || '');
+  function applyConfigFields() {
+    const st = getState() || {};
+    const ip = String(st.ip || '');
     const parts = ip.split(':');
     if (portEl) portEl.textContent = parts[1] || '25565';
+    if (verEl) verEl.textContent = st.ver || SERVER_VERSION_FALLBACK;
   }
 
   function setCheckingState() {
+    if (pill) pill.className = 'live-pill';
     dot.className = 'dot-live';
-    label.textContent = 'MEMERIKSA';
+    label.textContent = 'CHECKING';
+    renderPlayerList(listEl, [], { state: 'loading', onlineCount: 0 });
   }
 
   function renderStatus(data) {
-    applyPortFromState();
+    applyConfigFields();
+    const configuredVer = getState()?.ver || SERVER_VERSION_FALLBACK;
     const timeText = formatTime(data?.checked_at || new Date().toISOString());
     if (checkedEl) checkedEl.textContent = `Diperiksa: ${timeText}`;
 
@@ -54,14 +142,14 @@ export function initServerStatus(getState) {
     const admVer = $('adm_srv_ver');
     const admTime = $('adm_srv_time');
     if (admTime) admTime.textContent = timeText;
+    if (admVer) admVer.textContent = configuredVer;
 
     if (!data || !data.ok || data.online === null) {
+      if (pill) pill.className = 'live-pill';
       dot.className = 'dot-live';
       label.textContent = 'TIDAK TERSEDIA';
-      if (countEl) countEl.textContent = 'Tidak tersedia';
-      if (listEl) {
-        listEl.innerHTML = '<small style="color:var(--mut)">Data pemain sementara tidak tersedia.</small>';
-      }
+      if (countEl) countEl.textContent = '-';
+      renderPlayerList(listEl, [], { state: 'error', onlineCount: 0 });
       if (admDot) admDot.className = 'dot-live';
       if (admLabel) admLabel.textContent = 'Tidak tersedia';
       if (admPlayers) admPlayers.textContent = '-';
@@ -73,40 +161,24 @@ export function initServerStatus(getState) {
     if (data.online) {
       const online = Number(data.players?.online ?? 0);
       const max = Number(data.players?.max ?? 0);
-      const names = Array.isArray(data.players?.list) ? data.players.list : [];
+      const sortedNames = sortPlayerNames(data.players?.list || []);
 
+      if (pill) pill.className = 'live-pill is-online';
       dot.className = 'dot-live is-online';
       label.textContent = 'ONLINE';
       if (countEl) countEl.textContent = max > 0 ? `${online} / ${max}` : `${online}`;
-      if ($('s3') && data.version) $('s3').textContent = data.version;
-
-      if (listEl) {
-        if (names.length > 0) {
-          listEl.innerHTML = names
-            .map(
-              (name) =>
-                `<span class="player-pill"><span class="dot-live is-online" aria-hidden="true"></span>${esc(name)}</span>`
-            )
-            .join('');
-        } else if (online === 0) {
-          listEl.innerHTML = '<small style="color:var(--mut)">Belum ada pemain yang sedang online.</small>';
-        } else {
-          listEl.innerHTML =
-            '<small style="color:var(--mut)">Daftar nama pemain tidak diekspos oleh server saat ini.</small>';
-        }
-      }
+      renderPlayerList(listEl, sortedNames, { state: 'online', onlineCount: online });
 
       if (admDot) admDot.className = 'dot-live is-online';
       if (admLabel) admLabel.textContent = 'ONLINE';
       if (admPlayers) admPlayers.textContent = max > 0 ? `${online} / ${max}` : String(online);
-      if (admVer && data.version) admVer.textContent = data.version;
     } else {
+      if (pill) pill.className = 'live-pill is-offline';
       dot.className = 'dot-live is-offline';
       label.textContent = 'OFFLINE';
       if (countEl) countEl.textContent = '0 / 0';
-      if (listEl) {
-        listEl.innerHTML = '<small style="color:var(--mut)">Server sedang offline.</small>';
-      }
+      renderPlayerList(listEl, [], { state: 'offline', onlineCount: 0 });
+
       if (admDot) admDot.className = 'dot-live is-offline';
       if (admLabel) admLabel.textContent = 'OFFLINE';
       if (admPlayers) admPlayers.textContent = '0';
@@ -116,7 +188,10 @@ export function initServerStatus(getState) {
   async function poll(force = false) {
     if (inFlight) return;
     inFlight = true;
-    if (refreshBtn) refreshBtn.disabled = true;
+    if (refreshBtn) {
+      refreshBtn.disabled = true;
+      refreshBtn.textContent = 'Memuat...';
+    }
     try {
       const { data } = await fetchServerStatus(force);
       renderStatus(data);
@@ -124,7 +199,10 @@ export function initServerStatus(getState) {
       renderStatus(null);
     } finally {
       inFlight = false;
-      if (refreshBtn) refreshBtn.disabled = false;
+      if (refreshBtn) {
+        refreshBtn.disabled = false;
+        refreshBtn.textContent = 'Refresh';
+      }
     }
   }
 
@@ -138,6 +216,7 @@ export function initServerStatus(getState) {
 
   if (refreshBtn) {
     refreshBtn.addEventListener('click', () => {
+      if (inFlight) return;
       setCheckingState();
       poll(true);
     });
@@ -154,7 +233,7 @@ export function initServerStatus(getState) {
     if (!document.hidden) poll(false);
   });
 
-  applyPortFromState();
+  applyConfigFields();
   setCheckingState();
   poll(false);
   startPolling();
