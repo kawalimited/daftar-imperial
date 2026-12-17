@@ -1,147 +1,417 @@
-import { readJsonBody, requireAdmin, sendJson } from '../_lib/auth.js';
+import { $, SUBMISSION_LABELS, copyText, esc } from '../utils.js';
 import {
-  deleteRegistration,
-  getRegistrationById,
-  listRegistrations,
-  markWhitelistPending,
-  recordDiscordNotificationResult,
-  recordWhitelistResult,
-  updateRegistrationStatus
-} from '../_lib/db.js';
-import { sendDiscordDecisionNotification } from '../_lib/discord.js';
-import { resolveWhitelistConfig, runWhitelistAdd } from '../_lib/whitelist.js';
+  adminCheckSession,
+  adminDeleteSubmission,
+  adminFetchSubmissions,
+  adminLogin,
+  adminLogout,
+  adminSaveConfig,
+  adminUpdateSubmissionStatus
+} from '../services/api.js';
 
-const VALID_STATUSES = new Set(['Baru', 'Diterima', 'Ditolak']);
-const ACTIVE_WHITELIST_STATES = new Set(['pending', 'command_sent', 'success']);
+const PANES = ['Inbox', 'Server', 'Pengumuman', 'Aturan', 'Kontak', 'Keamanan', 'Ekspor'];
 
-export default async function handler(req, res) {
-  if (!requireAdmin(req, res)) return;
+function statusColor(st) {
+  return st === 'Diterima' ? 'var(--gr)' : st === 'Ditolak' ? 'var(--red)' : 'var(--gold)';
+}
 
-  if (req.method === 'GET') {
+function whitelistMeta(x) {
+  const ws = x.whitelist_status || '';
+  const methodLabel = x.whitelist_method === 'api' ? 'Pterodactyl API' : x.whitelist_method === 'rcon' ? 'RCON' : '-';
+  const map = {
+    success: ['BERHASIL', 'var(--green)'],
+    command_sent: ['MENUNGGU VERIFIKASI', '#ffd24a'],
+    pending: ['MENUNGGU / DIPROSES', '#ffd24a'],
+    failed: ['GAGAL', 'var(--red)']
+  };
+  const [label, color] = map[ws] || ['BELUM DIPROSES', 'var(--mut)'];
+  return { ws, label, color, methodLabel };
+}
+
+function readImageResized(file, max) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const k = Math.min(1, max / Math.max(im.width, im.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(im.width * k);
+        c.height = Math.round(im.height * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/png'));
+      };
+      im.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+export function initAdmin({ getState, defaultConfig, onRender, onReloadRemote }) {
+  let pane = 'Inbox';
+  let subs = [];
+  let openId = '';
+  let pendingDelId = '';
+
+  const tb = $('tb');
+  if (tb) {
+    tb.innerHTML = PANES.map(
+      (p) => `<button class="btn alt sm" data-pn="${p}">${p}</button>`
+    ).join('');
+    tb.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pn]');
+      if (b) {
+        pane = b.dataset.pn;
+        fill();
+      }
+    });
+  }
+
+  function drawInbox() {
+    const f = $('ib_f').value;
+    const q = $('ib_q').value.toLowerCase();
+    const list = subs.filter(
+      (x) =>
+        (f === 'Semua' || (x.status || 'Baru') === f) &&
+        JSON.stringify(x).toLowerCase().includes(q)
+    );
+    const baruCount = subs.filter((x) => (x.status || 'Baru') === 'Baru').length;
+    const diterimaCount = subs.filter((x) => x.status === 'Diterima').length;
+    const ditolakCount = subs.filter((x) => x.status === 'Ditolak').length;
+    if ($('stat_total')) $('stat_total').textContent = String(subs.length);
+    if ($('stat_baru')) $('stat_baru').textContent = String(baruCount);
+    if ($('stat_diterima')) $('stat_diterima').textContent = String(diterimaCount);
+    if ($('stat_ditolak')) $('stat_ditolak').textContent = String(ditolakCount);
+    $('ib_n').textContent = subs.length
+      ? `${subs.length} pendaftaran · ${baruCount} baru`
+      : 'Belum ada pendaftaran';
+
+    $('ib_l').innerHTML = list.length
+      ? list
+          .map((x) => {
+            const st = x.status || 'Baru';
+            const delLabel = pendingDelId === String(x.id) ? 'Yakin hapus?' : 'Hapus';
+            const dcInfo = x.discord_error
+              ? `<div class="err" style="margin-top:6px">Discord gagal: ${esc(x.discord_error)}</div>`
+              : x.last_notified_status === st && (st === 'Diterima' || st === 'Ditolak')
+                ? `<small class="tag" style="display:block;margin-top:6px">Notifikasi Discord terkirim (${esc(st)})</small>`
+                : '';
+            const retryBtn = x.discord_error && (st === 'Diterima' || st === 'Ditolak')
+              ? `<button class="btn alt sm" data-retry="${esc(x.id)}" type="button">Kirim ulang Discord</button>`
+              : '';
+            const wl = whitelistMeta(x);
+            const showWlBox = st === 'Diterima' || Boolean(wl.ws);
+            const wlBox = showWlBox
+              ? `<div class="ex" style="margin-top:8px;border-left-color:${wl.color}"><b>Interview:</b> ${esc(st.toUpperCase())}<br><b>Whitelist:</b> <span style="color:${wl.color};font-weight:700">${esc(wl.label)}</span><br><b>Metode:</b> ${esc(wl.methodLabel)}<br><b>Username Minecraft:</b> ${esc(x.whitelist_username || x.nama_mc || '-')}${Number(x.whitelist_attempts || 0) > 0 ? `<br><b>Percobaan:</b> ${esc(x.whitelist_attempts)}` : ''}${x.whitelist_error ? `<div class="err" style="margin-top:4px">Pesan: ${esc(x.whitelist_error)}</div>` : ''}</div>`
+              : '';
+            const wlRetryBtn = st === 'Diterima' && wl.ws !== 'success' && wl.ws !== 'pending'
+              ? `<button class="btn alt sm" data-wl-retry="${esc(x.id)}" type="button">Coba Ulang Whitelist</button>`
+              : '';
+            return `<details class="rule"${String(x.id) === String(openId) ? ' open' : ''} data-id="${esc(x.id)}"><summary>${esc(x.nama_mc || x.nama_irl || 'Tanpa nama')} <span class="st" style="background:${statusColor(st)}">${esc(st)}</span><br><small style="color:var(--mut);text-transform:none;font-family:Inter">${esc(new Date(x.created_at).toLocaleString('id-ID'))} · ${esc(x.kode || '')}</small></summary><div class="bd">${SUBMISSION_LABELS.map(([k, t]) => `<div><small style="color:var(--gold)">${t}</small><p style="color:var(--fg)">${esc(x[k] || '-')}</p></div>`).join('')}<label style="margin-top:6px"><b>Pesan singkat pengurus (opsional)</b><input data-note-input="${esc(x.id)}" maxlength="300" value="${esc(x.decision_note || '')}" placeholder="Contoh: Silakan cek channel #verifikasi di Discord"></label>${dcInfo}${wlBox}<div class="row" style="margin:6px 0 0"><button class="btn sm" data-st="Diterima" data-id="${esc(x.id)}" type="button">Terima</button><button class="btn alt sm" data-st="Ditolak" data-id="${esc(x.id)}" type="button">Tolak</button><button class="btn alt sm" data-st="Baru" data-id="${esc(x.id)}" type="button">Reset</button>${retryBtn}${wlRetryBtn}<button class="btn alt sm" data-cp="${esc(x.id)}" type="button">Salin</button><button class="btn alt sm" data-del="${esc(x.id)}" type="button" style="border-color:var(--red);color:var(--red)">${delLabel}</button></div></div></details>`;
+          })
+          .join('')
+      : "<p style='margin-top:12px'>Tidak ada data.</p>";
+  }
+
+  function fill() {
+    const s = getState();
+    document.querySelectorAll('[data-p]').forEach((d) => {
+      d.hidden = d.dataset.p !== pane;
+    });
+    document.querySelectorAll('#tb button').forEach((b) => {
+      b.className = 'btn sm' + (b.dataset.pn === pane ? '' : ' alt');
+    });
+    $('a1').value = s.name;
+    $('a2').value = s.status;
+    $('a3').value = s.tag;
+    $('a4').value = s.ip;
+    $('a5').value = s.ver;
+    $('a6').value = s.slot;
+    $('a8').hidden = false;
+    $('a8').src = s.logo;
+    $('r1').value = s.rulesText;
+    $('c1x').value = s.wa;
+    $('c2x').value = s.discord;
+    $('nl').innerHTML = s.ann.length
+      ? s.ann
+          .map(
+            (a, i) =>
+              `<div class="li"><span><b>${esc(a.t)}</b><br><small style="color:var(--mut)">${esc(a.d)}</small></span><button class="btn alt sm" data-d="${i}">Hapus</button></div>`
+          )
+          .join('')
+      : 'Belum ada pengumuman.';
+  }
+
+  async function loadSubmissions() {
+    $('ib_e').textContent = 'Memuat data dari database...';
     try {
-      const url = new URL(req.url, 'http://localhost');
-      const status = url.searchParams.get('status') || 'Semua';
-      const q = (url.searchParams.get('q') || '').trim();
-      const submissions = await listRegistrations({ status, q });
-      return sendJson(res, 200, { ok: true, submissions });
+      const { res, data } = await adminFetchSubmissions();
+      if (res.status === 401) {
+        leave();
+        $('lg').showModal();
+        return;
+      }
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Gagal memuat');
+      subs = data.submissions || [];
+      $('ib_e').textContent = subs.length ? '' : 'Belum ada pendaftaran masuk.';
+      drawInbox();
     } catch (err) {
-      console.error('List submissions error:', err);
-      return sendJson(res, 500, { ok: false, error: 'Gagal memuat data pendaftaran.' });
+      $('ib_e').textContent = 'Gagal memuat: ' + err.message;
     }
   }
 
-  if (req.method === 'PATCH') {
-    let body;
+  async function saveConfig() {
+    $('at2').textContent = 'Menyimpan ke database...';
     try {
-      body = await readJsonBody(req);
-    } catch {
-      return sendJson(res, 400, { ok: false, error: 'Format JSON tidak valid.' });
+      const { res, data } = await adminSaveConfig(getState());
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Gagal menyimpan');
+      $('at2').textContent = 'Tersimpan di database';
+      $('warn').hidden = true;
+      fill();
+      onRender();
+    } catch (err) {
+      $('at2').textContent = 'Gagal menyimpan: ' + err.message;
     }
-    const id = String(body.id ?? '').trim();
-    const status = String(body.status ?? '').trim();
-    const decisionNote = typeof body.decision_note === 'string' ? body.decision_note : undefined;
-    const retryDiscord = Boolean(body.retry_discord);
-    const retryWhitelist = Boolean(body.retry_whitelist);
+  }
 
-    if (!id || !VALID_STATUSES.has(status)) {
-      return sendJson(res, 400, { ok: false, error: 'ID atau status tidak valid.' });
-    }
+  async function enter() {
+    $('adm').hidden = false;
+    $('at2').textContent = 'Terhubung ke database';
+    fill();
+    await loadSubmissions();
+  }
 
+  function leave() {
+    $('adm').hidden = true;
+    onRender();
+    history.replaceState(null, '', '#');
+  }
+
+  async function route() {
+    if (location.hash !== '#admin') return;
     try {
-      const existing = await getRegistrationById(id);
-      if (!existing) {
-        return sendJson(res, 404, { ok: false, error: 'Pendaftaran tidak ditemukan.' });
+      const { data } = await adminCheckSession();
+      if (data.authenticated) {
+        enter();
+        return;
       }
+    } catch {}
+    $('lg').showModal();
+  }
 
-      // 1. Update interview status & decision note (NEVER rolled back by Discord or Whitelist failure)
-      let updated = retryWhitelist
-        ? existing
-        : await updateRegistrationStatus(id, status, decisionNote);
-      let discord = { skipped: true, sent: false };
-      let whitelist = { skipped: true, status: existing.whitelist_status || null };
+  $('ib_q').addEventListener('input', drawInbox);
+  $('ib_f').addEventListener('change', drawInbox);
+  $('ib_go').addEventListener('click', loadSubmissions);
 
-      // 2. Discord notification (only on status decision change or explicit Discord retry)
-      const isDecision = status === 'Diterima' || status === 'Ditolak';
-      const alreadyNotifiedSameStatus = existing.last_notified_status === status;
+  $('ib_l').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-st],[data-cp],[data-del],[data-retry],[data-wl-retry]');
+    if (!b) return;
+    const id = b.dataset.id || b.dataset.cp || b.dataset.del || b.dataset.retry || b.dataset.wlRetry;
+    openId = id;
 
-      if (!retryWhitelist && isDecision && (!alreadyNotifiedSameStatus || retryDiscord)) {
-        const result = await sendDiscordDecisionNotification({
-          kode: updated.kode,
-          nama_mc: updated.nama_mc,
-          status: updated.status,
-          decision_note: updated.decision_note
+    if (b.dataset.cp) {
+      const x = subs.find((y) => String(y.id) === String(id));
+      if (x) {
+        copyText(SUBMISSION_LABELS.map(([k, t]) => `${t}: ${x[k] || '-'}`).join('\n'))
+          .then(() => {
+            b.textContent = 'Tersalin';
+          })
+          .catch(() => {});
+      }
+      return;
+    }
+
+    if (b.dataset.del) {
+      if (pendingDelId !== String(id)) {
+        pendingDelId = String(id);
+        drawInbox();
+        return;
+      }
+      pendingDelId = '';
+      try {
+        const { res, data } = await adminDeleteSubmission(id);
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Gagal menghapus');
+        subs = subs.filter((y) => String(y.id) !== String(id));
+        $('at2').textContent = 'Pendaftaran dihapus';
+        drawInbox();
+      } catch (err) {
+        $('ib_e').textContent = err.message;
+      }
+      return;
+    }
+
+    if (b.dataset.st || b.dataset.retry || b.dataset.wlRetry) {
+      const target = subs.find((y) => String(y.id) === String(id));
+      const nextStatus = b.dataset.st || target?.status || 'Baru';
+      const noteEl = $('ib_l').querySelector(`[data-note-input="${id}"]`);
+      const decisionNote = noteEl ? noteEl.value : undefined;
+      try {
+        $('ib_e').textContent = '';
+        const { res, data } = await adminUpdateSubmissionStatus(id, nextStatus, {
+          decision_note: b.dataset.wlRetry ? undefined : decisionNote,
+          retry_discord: Boolean(b.dataset.retry),
+          retry_whitelist: Boolean(b.dataset.wlRetry)
         });
-        discord = result;
-        if (!result.skipped) {
-          updated = await recordDiscordNotificationResult(id, {
-            sent: result.sent,
-            status: updated.status,
-            error: result.error
-          });
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Gagal mengubah status');
+        if (target && data.submission) {
+          Object.assign(target, data.submission);
         }
-      }
-
-      // 3. Automatic Minecraft Whitelist (idempotent; only for accepted applicants)
-      const shouldRunWhitelist =
-        (retryWhitelist && updated.status === 'Diterima') ||
-        (status === 'Diterima' && !ACTIVE_WHITELIST_STATES.has(existing.whitelist_status));
-
-      if (shouldRunWhitelist) {
-        const cfgCheck = resolveWhitelistConfig();
-        if (!cfgCheck.configured && !retryWhitelist) {
-          // Whitelist feature not configured yet; leave status untouched without failing interview acceptance
-          whitelist = {
-            skipped: true,
-            status: existing.whitelist_status || null,
-            error: cfgCheck.error
-          };
+        const wlRes = data.whitelist;
+        if (b.dataset.wlRetry) {
+          if (wlRes?.status === 'success') {
+            $('at2').textContent = 'Whitelist berhasil';
+          } else if (wlRes?.status === 'command_sent') {
+            $('at2').textContent = 'Perintah whitelist terkirim (menunggu verifikasi)';
+          } else {
+            $('at2').textContent = 'Whitelist gagal';
+            $('ib_e').textContent = 'Whitelist gagal: ' + (wlRes?.error || 'Terjadi kesalahan.');
+          }
+        } else if (wlRes && !wlRes.skipped && wlRes.status === 'failed') {
+          $('at2').textContent = 'Status tersimpan (whitelist gagal)';
+          $('ib_e').textContent = 'Status interview tetap tersimpan, tetapi whitelist gagal: ' + (wlRes.error || 'Terjadi kesalahan.');
+        } else if (data.discord?.sent) {
+          $('at2').textContent = wlRes?.status === 'success'
+            ? 'Diterima, Discord terkirim & whitelist berhasil'
+            : wlRes?.status === 'command_sent'
+              ? 'Diterima, Discord terkirim & perintah whitelist terkirim'
+              : 'Status diperbarui & terkirim ke Discord';
+        } else if (data.discord && !data.discord.skipped && data.discord.error) {
+          $('at2').textContent = 'Status tersimpan (Discord gagal)';
+          $('ib_e').textContent = 'Status tersimpan di database, tetapi notifikasi Discord gagal: ' + data.discord.error;
         } else {
-          updated = await markWhitelistPending(id, {
-            method: cfgCheck.method,
-            username: updated.nama_mc
-          });
-          const wlResult = await runWhitelistAdd(updated.nama_mc);
-          whitelist = wlResult;
-          updated = await recordWhitelistResult(id, {
-            status: wlResult.status,
-            method: wlResult.method,
-            username: wlResult.username,
-            error: wlResult.error
-          });
+          $('at2').textContent = 'Status diperbarui';
         }
+        drawInbox();
+      } catch (err) {
+        $('ib_e').textContent = err.message;
       }
-
-      return sendJson(res, 200, { ok: true, submission: updated, discord, whitelist });
-    } catch (err) {
-      console.error('Update status error:', err);
-      return sendJson(res, 500, { ok: false, error: 'Gagal memperbarui status pendaftaran.' });
     }
-  }
+  });
 
-  if (req.method === 'DELETE') {
-    let body = {};
+  $('ib_csv').addEventListener('click', () => {
+    if (!subs.length) return;
+    const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = [['Waktu', 'Kode', 'Status', ...SUBMISSION_LABELS.map((x) => x[1])].map(q).join(',')];
+    subs.forEach((x) => {
+      rows.push(
+        [x.created_at, x.kode || '', x.status || 'Baru', ...SUBMISSION_LABELS.map(([k]) => x[k] || '')]
+          .map(q)
+          .join(',')
+      );
+    });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'pendaftaran-imperial-hardcore.csv';
+    a.click();
+  });
+
+  $('tf').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const s = getState();
+    s.name = $('a1').value.trim() || defaultConfig.name;
+    s.status = $('a2').value;
+    s.tag = $('a3').value;
+    s.ip = $('a4').value.trim();
+    s.ver = $('a5').value.trim();
+    s.slot = $('a6').value.trim();
+    saveConfig();
+  });
+
+  $('a7').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (f) {
+      getState().logo = await readImageResized(f, 256);
+      saveConfig();
+    }
+  });
+
+  $('a9').addEventListener('click', () => {
+    getState().logo = defaultConfig.logo;
+    saveConfig();
+  });
+
+  $('nf').addEventListener('submit', (e) => {
+    e.preventDefault();
+    getState().ann.unshift({
+      t: $('n1').value.trim(),
+      x: $('n2').value.trim(),
+      d: new Date().toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      })
+    });
+    $('nf').reset();
+    saveConfig();
+  });
+
+  $('nl').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-d]');
+    if (b) {
+      getState().ann.splice(+b.dataset.d, 1);
+      saveConfig();
+    }
+  });
+
+  $('rf').addEventListener('submit', (e) => {
+    e.preventDefault();
+    getState().rulesText = $('r1').value;
+    saveConfig();
+  });
+
+  $('cf').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const s = getState();
+    s.wa = $('c1x').value.replace(/\D/g, '');
+    s.discord = $('c2x').value.trim();
+    saveConfig();
+  });
+
+  $('e1').addEventListener('click', () => {
+    onReloadRemote().then(() => {
+      $('at2').textContent = 'Konfigurasi dimuat ulang';
+      fill();
+    });
+  });
+
+  $('e2').addEventListener('click', () => {
+    copyText(JSON.stringify(getState(), null, 2))
+      .then(() => {
+        $('e2').textContent = 'Tersalin';
+      })
+      .catch(() => {});
+  });
+
+  $('out').addEventListener('click', async () => {
     try {
-      body = await readJsonBody(req);
+      await adminLogout();
+    } catch {}
+    leave();
+  });
+
+  $('lf').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('le').textContent = '';
+    try {
+      const { res, data } = await adminLogin($('pw').value);
+      if (res.ok && data.ok) {
+        $('lg').close();
+        $('pw').value = '';
+        $('le').textContent = '';
+        enter();
+      } else {
+        $('le').textContent = data.error || 'Password salah.';
+      }
     } catch {
-      body = {};
+      $('le').textContent = 'Gagal menghubungi server.';
     }
-    const url = new URL(req.url, 'http://localhost');
-    const id = String(body.id ?? url.searchParams.get('id') ?? '').trim();
-    if (!id) {
-      return sendJson(res, 400, { ok: false, error: 'ID pendaftaran wajib diisi.' });
-    }
-    try {
-      const deleted = await deleteRegistration(id);
-      if (!deleted) {
-        return sendJson(res, 404, { ok: false, error: 'Pendaftaran tidak ditemukan.' });
-      }
-      return sendJson(res, 200, { ok: true });
-    } catch (err) {
-      console.error('Delete submission error:', err);
-      return sendJson(res, 500, { ok: false, error: 'Gagal menghapus pendaftaran.' });
-    }
-  }
+  });
 
-  res.setHeader('Allow', 'GET, PATCH, DELETE');
-  return sendJson(res, 405, { ok: false, error: 'Method tidak diizinkan.' });
+  $('lc').addEventListener('click', () => {
+    $('lg').close();
+    history.replaceState(null, '', '#');
+  });
+
+  window.addEventListener('hashchange', route);
+  route();
 }
