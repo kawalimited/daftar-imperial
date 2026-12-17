@@ -247,6 +247,9 @@ export async function listRegistrations({ status, q } = {}) {
            situasi_info, karakter, alasan, jadwal, siap_ban, gk_gila_war,
            COALESCE(decision_note, '') AS decision_note,
            last_notified_status, discord_notified_at, discord_error,
+           whitelist_status, whitelist_method, whitelist_username,
+           COALESCE(whitelist_attempts, 0) AS whitelist_attempts,
+           whitelist_error, whitelist_last_attempt_at, whitelist_processed_at,
            created_at, updated_at
     FROM registrations
     ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
