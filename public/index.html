@@ -259,6 +259,14 @@
 </footer>
 
 <dialog id="ok"><h3 id="okt"></h3><p id="okp"></p><p>Kode pendaftaranmu <b id="kd" style="color:var(--gold)"></b>. Simpan kode ini.</p><pre id="msg" hidden=""></pre><div class="row" style="margin:12px 0 0"><button class="btn" id="cpk" type="button">Salin kode</button><a class="btn alt" id="st_jump" href="#cek-status">Cek status</a><a class="btn alt" id="wa2" target="_blank" rel="noopener">Kirim via WhatsApp</a><button class="btn alt" id="cp" type="button">Salin pesan</button><button class="btn alt" id="cx" type="button">Tutup</button></div></dialog>
+<dialog id="aa_dlg">
+  <h3 id="aa_dlg_title">Konfirmasi AUTO ACC</h3>
+  <p id="aa_dlg_body" style="white-space:pre-line"></p>
+  <div class="row" style="margin:14px 0 0">
+    <button class="btn alt sm" id="aa_dlg_cancel" type="button">Batal</button>
+    <button class="btn sm" id="aa_dlg_confirm" type="button">Aktifkan AUTO ACC</button>
+  </div>
+</dialog>
 <dialog id="lg"><form id="lf"><h3>Login Pengurus</h3><label>Password<input id="pw" type="password" autocomplete="current-password" required=""></label><div class="err" id="le" role="alert"></div><button class="btn">Masuk</button><button type="button" class="btn alt" id="lc">Batal</button></form></dialog>
 
 <div id="adm" hidden=""><div class="top2"><div class="w"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b class="brand" style="margin:0">Panel Pengurus</b><span class="tag" id="at2"></span><button class="btn alt sm" id="out">Keluar</button></div><div class="tabs" id="tb"><button class="btn alt sm" data-pn="Inbox">Inbox</button><button class="btn alt sm" data-pn="Server">Server</button><button class="btn alt sm" data-pn="Pengumuman">Pengumuman</button><button class="btn alt sm" data-pn="Aturan">Aturan</button><button class="btn alt sm" data-pn="Kontak">Kontak</button><button class="btn alt sm" data-pn="Keamanan">Keamanan</button><button class="btn alt sm" data-pn="Ekspor">Ekspor</button></div></div></div><div class="w pane">
@@ -280,6 +288,23 @@
     <div class="stat-card"><small>Menunggu (Baru)</small><strong id="stat_baru" style="color:var(--gold)">0</strong></div>
     <div class="stat-card"><small>Diterima</small><strong id="stat_diterima" style="color:#62d24b">0</strong></div>
     <div class="stat-card"><small>Ditolak</small><strong id="stat_ditolak" style="color:var(--red)">0</strong></div>
+  </div>
+  <div class="blk" id="aa_card" style="margin-bottom:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <h3 style="margin:0">AUTO ACC SYSTEM</h3>
+      <span class="st" id="aa_badge" style="background:var(--sf2)">NONAKTIF</span>
+    </div>
+    <p style="margin:8px 0 12px">Kelola sistem penerimaan otomatis. Ketika fitur ini aktif, pendaftar yang memenuhi kriteria akan diterima secara otomatis dan langsung diproses ke whitelist server Minecraft.</p>
+    <div class="ex" style="margin:0 0 12px">
+      <div><b>AUTO ACC:</b> <span id="aa_state_label">NONAKTIF</span></div>
+      <div><b>AUTO WHITELIST OTOMATIS:</b> <span id="aa_wl_label">NONAKTIF</span></div>
+      <div><b>METODE WHITELIST:</b> <span id="aa_method_label">MEMUAT...</span></div>
+      <div id="aa_wl_err" class="err" hidden="" style="margin-top:6px"></div>
+    </div>
+    <div class="row" style="margin:0">
+      <button class="btn sm" id="aa_toggle_btn" type="button" disabled="">Memuat...</button>
+    </div>
+    <div class="err" id="aa_err" role="alert" style="margin-top:6px"></div>
   </div>
   <div class="blk"><h3>Pendaftaran masuk</h3><p>Seluruh formulir yang dikirim pemain tersimpan permanen di database PostgreSQL melalui backend Vercel API.</p><div class="row"><button class="btn" id="ib_go" type="button">Muat ulang data</button></div><div class="err" id="ib_e" role="alert"></div></div>
   <div class="blk" style="margin-top:16px"><h3 id="ib_n">Belum dimuat</h3><div class="two" style="margin-top:10px"><input id="ib_q" placeholder="Cari nama atau jawaban..." aria-label="Cari"><select id="ib_f" aria-label="Filter status"><option>Semua</option><option>Baru</option><option>Diterima</option><option>Ditolak</option></select></div><div class="row" style="margin:12px 0 0"><button class="btn alt sm" id="ib_csv" type="button">Unduh CSV</button></div><div id="ib_l"></div></div>
