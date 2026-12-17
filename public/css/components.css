@@ -491,7 +491,7 @@ input, select, textarea {
 
 .comm-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: 1fr;
   gap: 18px;
 }
 
@@ -499,6 +499,13 @@ input, select, textarea {
   display: grid;
   gap: 12px;
   align-content: space-between;
+}
+
+.comm-card .ico svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+  fill: #000000;
 }
 
 details { border-bottom: 2px solid var(--line); background: linear-gradient(180deg, rgba(22, 9, 10, 0.92), rgba(14, 6, 7, 0.95)); padding: 13px 16px; }
