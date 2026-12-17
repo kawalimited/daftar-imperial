@@ -21,7 +21,8 @@ export function renderSite(state) {
   const ipParts = String(state.ip || '').split(':');
   if ($('s2')) $('s2').textContent = state.ip || 'Segera diumumkan';
   if ($('s_port')) $('s_port').textContent = ipParts[1] || '25565';
-  if ($('s3')) $('s3').textContent = state.ver || 'Java Edition';
+  if ($('s3')) $('s3').textContent = state.ver || 'Paper 1.20 - 26.3';
+  if ($('adm_srv_ver')) $('adm_srv_ver').textContent = state.ver || 'Paper 1.20 - 26.3';
   if ($('s4')) $('s4').textContent = state.slot || '-';
   if ($('cip')) $('cip').hidden = !state.ip;
 
@@ -71,8 +72,18 @@ export function renderSite(state) {
       : 'Pendaftaran sedang tidak dibuka. Cek pengumuman untuk jadwal berikutnya.';
   }
   if ($('sb')) $('sb').disabled = !isOpen;
-  if ($('ft')) {
-    $('ft').innerHTML = `<b>${esc(state.name)}</b> · Minecraft Java Edition Roleplay Hardcore. Jangan bagikan password akunmu kepada siapa pun.`;
+
+  // Sync structured footer dynamically without replacing its layout
+  if ($('ft_logo')) $('ft_logo').src = state.logo;
+  if ($('ft_name')) $('ft_name').textContent = state.name;
+  if ($('ft_copy_name')) $('ft_copy_name').textContent = state.name;
+  if ($('ft_dc_link')) {
+    $('ft_dc_link').hidden = !state.discord;
+    if (state.discord) $('ft_dc_link').href = state.discord;
+  }
+  if ($('ft_wa_link')) {
+    $('ft_wa_link').hidden = !state.wa;
+    if (state.wa) $('ft_wa_link').href = `https://wa.me/${state.wa}`;
   }
 }
 
