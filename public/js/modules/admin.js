@@ -15,6 +15,19 @@ function statusColor(st) {
   return st === 'Diterima' ? 'var(--gr)' : st === 'Ditolak' ? 'var(--red)' : 'var(--gold)';
 }
 
+function whitelistMeta(x) {
+  const ws = x.whitelist_status || '';
+  const methodLabel = x.whitelist_method === 'api' ? 'Pterodactyl API' : x.whitelist_method === 'rcon' ? 'RCON' : '-';
+  const map = {
+    success: ['BERHASIL', 'var(--green)'],
+    command_sent: ['MENUNGGU VERIFIKASI', '#ffd24a'],
+    pending: ['MENUNGGU / DIPROSES', '#ffd24a'],
+    failed: ['GAGAL', 'var(--red)']
+  };
+  const [label, color] = map[ws] || ['BELUM DIPROSES', 'var(--mut)'];
+  return { ws, label, color, methodLabel };
+}
+
 function readImageResized(file, max) {
   return new Promise((resolve) => {
     const reader = new FileReader();
@@ -86,7 +99,15 @@ export function initAdmin({ getState, defaultConfig, onRender, onReloadRemote })
             const retryBtn = x.discord_error && (st === 'Diterima' || st === 'Ditolak')
               ? `<button class="btn alt sm" data-retry="${esc(x.id)}" type="button">Kirim ulang Discord</button>`
               : '';
-            return `<details class="rule"${String(x.id) === String(openId) ? ' open' : ''} data-id="${esc(x.id)}"><summary>${esc(x.nama_mc || x.nama_irl || 'Tanpa nama')} <span class="st" style="background:${statusColor(st)}">${esc(st)}</span><br><small style="color:var(--mut);text-transform:none;font-family:Inter">${esc(new Date(x.created_at).toLocaleString('id-ID'))} · ${esc(x.kode || '')}</small></summary><div class="bd">${SUBMISSION_LABELS.map(([k, t]) => `<div><small style="color:var(--gold)">${t}</small><p style="color:var(--fg)">${esc(x[k] || '-')}</p></div>`).join('')}<label style="margin-top:6px"><b>Pesan singkat pengurus (opsional)</b><input data-note-input="${esc(x.id)}" maxlength="300" value="${esc(x.decision_note || '')}" placeholder="Contoh: Silakan cek channel #verifikasi di Discord"></label>${dcInfo}<div class="row" style="margin:6px 0 0"><button class="btn sm" data-st="Diterima" data-id="${esc(x.id)}" type="button">Terima</button><button class="btn alt sm" data-st="Ditolak" data-id="${esc(x.id)}" type="button">Tolak</button><button class="btn alt sm" data-st="Baru" data-id="${esc(x.id)}" type="button">Reset</button>${retryBtn}<button class="btn alt sm" data-cp="${esc(x.id)}" type="button">Salin</button><button class="btn alt sm" data-del="${esc(x.id)}" type="button" style="border-color:var(--red);color:var(--red)">${delLabel}</button></div></div></details>`;
+            const wl = whitelistMeta(x);
+            const showWlBox = st === 'Diterima' || Boolean(wl.ws);
+            const wlBox = showWlBox
+              ? `<div class="ex" style="margin-top:8px;border-left-color:${wl.color}"><b>Interview:</b> ${esc(st.toUpperCase())}<br><b>Whitelist:</b> <span style="color:${wl.color};font-weight:700">${esc(wl.label)}</span><br><b>Metode:</b> ${esc(wl.methodLabel)}<br><b>Username Minecraft:</b> ${esc(x.whitelist_username || x.nama_mc || '-')}${Number(x.whitelist_attempts || 0) > 0 ? `<br><b>Percobaan:</b> ${esc(x.whitelist_attempts)}` : ''}${x.whitelist_error ? `<div class="err" style="margin-top:4px">Pesan: ${esc(x.whitelist_error)}</div>` : ''}</div>`
+              : '';
+            const wlRetryBtn = st === 'Diterima' && wl.ws !== 'success' && wl.ws !== 'pending'
+              ? `<button class="btn alt sm" data-wl-retry="${esc(x.id)}" type="button">Coba Ulang Whitelist</button>`
+              : '';
+            return `<details class="rule"${String(x.id) === String(openId) ? ' open' : ''} data-id="${esc(x.id)}"><summary>${esc(x.nama_mc || x.nama_irl || 'Tanpa nama')} <span class="st" style="background:${statusColor(st)}">${esc(st)}</span><br><small style="color:var(--mut);text-transform:none;font-family:Inter">${esc(new Date(x.created_at).toLocaleString('id-ID'))} · ${esc(x.kode || '')}</small></summary><div class="bd">${SUBMISSION_LABELS.map(([k, t]) => `<div><small style="color:var(--gold)">${t}</small><p style="color:var(--fg)">${esc(x[k] || '-')}</p></div>`).join('')}<label style="margin-top:6px"><b>Pesan singkat pengurus (opsional)</b><input data-note-input="${esc(x.id)}" maxlength="300" value="${esc(x.decision_note || '')}" placeholder="Contoh: Silakan cek channel #verifikasi di Discord"></label>${dcInfo}${wlBox}<div class="row" style="margin:6px 0 0"><button class="btn sm" data-st="Diterima" data-id="${esc(x.id)}" type="button">Terima</button><button class="btn alt sm" data-st="Ditolak" data-id="${esc(x.id)}" type="button">Tolak</button><button class="btn alt sm" data-st="Baru" data-id="${esc(x.id)}" type="button">Reset</button>${retryBtn}${wlRetryBtn}<button class="btn alt sm" data-cp="${esc(x.id)}" type="button">Salin</button><button class="btn alt sm" data-del="${esc(x.id)}" type="button" style="border-color:var(--red);color:var(--red)">${delLabel}</button></div></div></details>`;
           })
           .join('')
       : "<p style='margin-top:12px'>Tidak ada data.</p>";
@@ -183,9 +204,9 @@ export function initAdmin({ getState, defaultConfig, onRender, onReloadRemote })
   $('ib_go').addEventListener('click', loadSubmissions);
 
   $('ib_l').addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-st],[data-cp],[data-del],[data-retry]');
+    const b = e.target.closest('[data-st],[data-cp],[data-del],[data-retry],[data-wl-retry]');
     if (!b) return;
-    const id = b.dataset.id || b.dataset.cp || b.dataset.del || b.dataset.retry;
+    const id = b.dataset.id || b.dataset.cp || b.dataset.del || b.dataset.retry || b.dataset.wlRetry;
     openId = id;
 
     if (b.dataset.cp) {
@@ -219,7 +240,7 @@ export function initAdmin({ getState, defaultConfig, onRender, onReloadRemote })
       return;
     }
 
-    if (b.dataset.st || b.dataset.retry) {
+    if (b.dataset.st || b.dataset.retry || b.dataset.wlRetry) {
       const target = subs.find((y) => String(y.id) === String(id));
       const nextStatus = b.dataset.st || target?.status || 'Baru';
       const noteEl = $('ib_l').querySelector(`[data-note-input="${id}"]`);
@@ -227,15 +248,33 @@ export function initAdmin({ getState, defaultConfig, onRender, onReloadRemote })
       try {
         $('ib_e').textContent = '';
         const { res, data } = await adminUpdateSubmissionStatus(id, nextStatus, {
-          decision_note: decisionNote,
-          retry_discord: Boolean(b.dataset.retry)
+          decision_note: b.dataset.wlRetry ? undefined : decisionNote,
+          retry_discord: Boolean(b.dataset.retry),
+          retry_whitelist: Boolean(b.dataset.wlRetry)
         });
         if (!res.ok || !data.ok) throw new Error(data.error || 'Gagal mengubah status');
         if (target && data.submission) {
           Object.assign(target, data.submission);
         }
-        if (data.discord?.sent) {
-          $('at2').textContent = 'Status diperbarui & terkirim ke Discord';
+        const wlRes = data.whitelist;
+        if (b.dataset.wlRetry) {
+          if (wlRes?.status === 'success') {
+            $('at2').textContent = 'Whitelist berhasil';
+          } else if (wlRes?.status === 'command_sent') {
+            $('at2').textContent = 'Perintah whitelist terkirim (menunggu verifikasi)';
+          } else {
+            $('at2').textContent = 'Whitelist gagal';
+            $('ib_e').textContent = 'Whitelist gagal: ' + (wlRes?.error || 'Terjadi kesalahan.');
+          }
+        } else if (wlRes && !wlRes.skipped && wlRes.status === 'failed') {
+          $('at2').textContent = 'Status tersimpan (whitelist gagal)';
+          $('ib_e').textContent = 'Status interview tetap tersimpan, tetapi whitelist gagal: ' + (wlRes.error || 'Terjadi kesalahan.');
+        } else if (data.discord?.sent) {
+          $('at2').textContent = wlRes?.status === 'success'
+            ? 'Diterima, Discord terkirim & whitelist berhasil'
+            : wlRes?.status === 'command_sent'
+              ? 'Diterima, Discord terkirim & perintah whitelist terkirim'
+              : 'Status diperbarui & terkirim ke Discord';
         } else if (data.discord && !data.discord.skipped && data.discord.error) {
           $('at2').textContent = 'Status tersimpan (Discord gagal)';
           $('ib_e').textContent = 'Status tersimpan di database, tetapi notifikasi Discord gagal: ' + data.discord.error;
