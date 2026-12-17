@@ -202,7 +202,45 @@ async function buildPterodactylError(res, stepLabel) {
   return `${baseMsg} [${stepLabel}]`;
 }
 
-async function executeViaPterodactyl(config, command) {
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function verifyUsernameInWhitelistFile(url, encodedId, baseHeaders, username) {
+  const target = username.toLowerCase();
+  const attempts = [1200, 1200];
+
+  for (const waitMs of attempts) {
+    await delay(waitMs);
+    try {
+      const resFile = await fetchWithTimeout(
+        `${url}/api/client/servers/${encodedId}/files/contents?file=${encodeURIComponent('/whitelist.json')}`,
+        {
+          method: 'GET',
+          headers: {
+            Authorization: baseHeaders.Authorization,
+            Accept: 'application/json, text/plain',
+            'User-Agent': baseHeaders['User-Agent']
+          }
+        },
+        4000
+      );
+      if (!resFile.ok) return false;
+      const text = await resFile.text();
+      const entries = JSON.parse(text);
+      if (!Array.isArray(entries)) return false;
+      const found = entries.some(
+        (entry) => String(entry?.name || '').trim().toLowerCase() === target
+      );
+      if (found) return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+async function executeViaPterodactyl(config, command, username) {
   const { url, key, serverId } = config.api;
   const baseHeaders = {
     Authorization: `Bearer ${key}`,
@@ -246,9 +284,10 @@ async function executeViaPterodactyl(config, command) {
     );
 
     if (resCmd.status === 204) {
-      // Pterodactyl 204 only confirms the command was accepted into console, not execution result
+      // Verify whitelist.json via Pterodactyl Client API before marking success
+      const verified = await verifyUsernameInWhitelistFile(url, encodedId, baseHeaders, username);
       return {
-        status: 'command_sent',
+        status: verified ? 'success' : 'command_sent',
         method: 'api',
         error: null
       };
@@ -438,7 +477,7 @@ export async function runWhitelistAdd(rawUsername) {
   const command = `whitelist add ${userCheck.username}`;
 
   if (config.method === 'api') {
-    const res = await executeViaPterodactyl(config, command);
+    const res = await executeViaPterodactyl(config, command, userCheck.username);
     return { skipped: false, ...res, username: userCheck.username };
   }
 
