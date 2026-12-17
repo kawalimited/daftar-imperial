@@ -115,12 +115,18 @@ export function initServerStatus(getState) {
   let timer = null;
   let inFlight = false;
 
+  function getSafeServerVersion() {
+    const raw = String(getState()?.ver || '').trim();
+    if (!raw || raw.toLowerCase() === 'java edition') return SERVER_VERSION_FALLBACK;
+    return raw;
+  }
+
   function applyConfigFields() {
     const st = getState() || {};
     const ip = String(st.ip || '');
     const parts = ip.split(':');
     if (portEl) portEl.textContent = parts[1] || '25565';
-    if (verEl) verEl.textContent = st.ver || SERVER_VERSION_FALLBACK;
+    if (verEl) verEl.textContent = getSafeServerVersion();
   }
 
   function setCheckingState() {
@@ -132,7 +138,7 @@ export function initServerStatus(getState) {
 
   function renderStatus(data) {
     applyConfigFields();
-    const configuredVer = getState()?.ver || SERVER_VERSION_FALLBACK;
+    const configuredVer = getSafeServerVersion();
     const timeText = formatTime(data?.checked_at || new Date().toISOString());
     if (checkedEl) checkedEl.textContent = `Diperiksa: ${timeText}`;
 
