@@ -58,6 +58,13 @@ async function getPool() {
       ALTER TABLE registrations ADD COLUMN IF NOT EXISTS last_notified_status VARCHAR(20);
       ALTER TABLE registrations ADD COLUMN IF NOT EXISTS discord_notified_at TIMESTAMPTZ;
       ALTER TABLE registrations ADD COLUMN IF NOT EXISTS discord_error TEXT;
+      ALTER TABLE registrations ADD COLUMN IF NOT EXISTS whitelist_status VARCHAR(24);
+      ALTER TABLE registrations ADD COLUMN IF NOT EXISTS whitelist_method VARCHAR(10);
+      ALTER TABLE registrations ADD COLUMN IF NOT EXISTS whitelist_username VARCHAR(32);
+      ALTER TABLE registrations ADD COLUMN IF NOT EXISTS whitelist_attempts INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE registrations ADD COLUMN IF NOT EXISTS whitelist_error TEXT;
+      ALTER TABLE registrations ADD COLUMN IF NOT EXISTS whitelist_last_attempt_at TIMESTAMPTZ;
+      ALTER TABLE registrations ADD COLUMN IF NOT EXISTS whitelist_processed_at TIMESTAMPTZ;
       CREATE INDEX IF NOT EXISTS idx_registrations_created_at ON registrations (created_at DESC);
       CREATE INDEX IF NOT EXISTS idx_registrations_status ON registrations (status);
       CREATE INDEX IF NOT EXISTS idx_registrations_kode ON registrations (kode);
@@ -102,6 +109,13 @@ export async function insertRegistration(record) {
       last_notified_status: null,
       discord_notified_at: null,
       discord_error: null,
+      whitelist_status: null,
+      whitelist_method: null,
+      whitelist_username: null,
+      whitelist_attempts: 0,
+      whitelist_error: null,
+      whitelist_last_attempt_at: null,
+      whitelist_processed_at: null,
       ...record,
       created_at: now,
       updated_at: now
@@ -182,7 +196,11 @@ export async function getRegistrationById(id) {
   const pool = await getPool();
   const { rows } = await pool.query(
     `SELECT id::text, kode, status, nama_mc, COALESCE(decision_note, '') AS decision_note,
-            last_notified_status, discord_notified_at, discord_error, created_at, updated_at
+            last_notified_status, discord_notified_at, discord_error,
+            whitelist_status, whitelist_method, whitelist_username,
+            COALESCE(whitelist_attempts, 0) AS whitelist_attempts,
+            whitelist_error, whitelist_last_attempt_at, whitelist_processed_at,
+            created_at, updated_at
      FROM registrations
      WHERE id = $1
      LIMIT 1`,
@@ -262,7 +280,11 @@ export async function updateRegistrationStatus(id, status, decisionNote) {
          updated_at = NOW()
      WHERE id = $3
      RETURNING id::text, kode, status, nama_mc, COALESCE(decision_note, '') AS decision_note,
-               last_notified_status, discord_notified_at, discord_error, updated_at`,
+               last_notified_status, discord_notified_at, discord_error,
+               whitelist_status, whitelist_method, whitelist_username,
+               COALESCE(whitelist_attempts, 0) AS whitelist_attempts,
+               whitelist_error, whitelist_last_attempt_at, whitelist_processed_at,
+               updated_at`,
     [status, cleanNote, id]
   );
   return rows[0] || null;
@@ -293,7 +315,11 @@ export async function recordDiscordNotificationResult(id, { sent, status, error 
            discord_error = NULL
        WHERE id = $2
        RETURNING id::text, kode, status, nama_mc, COALESCE(decision_note, '') AS decision_note,
-                 last_notified_status, discord_notified_at, discord_error, updated_at`,
+                 last_notified_status, discord_notified_at, discord_error,
+               whitelist_status, whitelist_method, whitelist_username,
+               COALESCE(whitelist_attempts, 0) AS whitelist_attempts,
+               whitelist_error, whitelist_last_attempt_at, whitelist_processed_at,
+               updated_at`,
       [status, id]
     );
     return rows[0] || null;
@@ -304,7 +330,11 @@ export async function recordDiscordNotificationResult(id, { sent, status, error 
      SET discord_error = $1
      WHERE id = $2
      RETURNING id::text, kode, status, nama_mc, COALESCE(decision_note, '') AS decision_note,
-               last_notified_status, discord_notified_at, discord_error, updated_at`,
+               last_notified_status, discord_notified_at, discord_error,
+               whitelist_status, whitelist_method, whitelist_username,
+               COALESCE(whitelist_attempts, 0) AS whitelist_attempts,
+               whitelist_error, whitelist_last_attempt_at, whitelist_processed_at,
+               updated_at`,
     [String(error || 'Gagal mengirim notifikasi Discord.').slice(0, 500), id]
   );
   return rows[0] || null;
@@ -353,4 +383,79 @@ export async function saveSiteConfig(configObj) {
     [JSON.stringify(configObj)]
   );
   return configObj;
+}
+
+export async function markWhitelistPending(id, { method, username }) {
+  const now = new Date().toISOString();
+  if (isLocalTestDb()) {
+    const db = readLocalDb();
+    const idx = db.registrations.findIndex((r) => String(r.id) === String(id));
+    if (idx === -1) return null;
+    const rec = db.registrations[idx];
+    rec.whitelist_status = 'pending';
+    rec.whitelist_method = method || rec.whitelist_method || null;
+    rec.whitelist_username = username || rec.nama_mc || null;
+    rec.whitelist_attempts = Number(rec.whitelist_attempts || 0) + 1;
+    rec.whitelist_error = null;
+    rec.whitelist_last_attempt_at = now;
+    writeLocalDb(db);
+    return rec;
+  }
+
+  const pool = await getPool();
+  const { rows } = await pool.query(
+    `UPDATE registrations
+     SET whitelist_status = 'pending',
+         whitelist_method = COALESCE($1, whitelist_method),
+         whitelist_username = COALESCE($2, nama_mc),
+         whitelist_attempts = COALESCE(whitelist_attempts, 0) + 1,
+         whitelist_error = NULL,
+         whitelist_last_attempt_at = NOW()
+     WHERE id = $3
+     RETURNING id::text, kode, status, nama_mc, COALESCE(decision_note, '') AS decision_note,
+               last_notified_status, discord_notified_at, discord_error,
+               whitelist_status, whitelist_method, whitelist_username,
+               COALESCE(whitelist_attempts, 0) AS whitelist_attempts,
+               whitelist_error, whitelist_last_attempt_at, whitelist_processed_at,
+               updated_at`,
+    [method || null, username || null, id]
+  );
+  return rows[0] || null;
+}
+
+export async function recordWhitelistResult(id, { status, method, username, error }) {
+  const now = new Date().toISOString();
+  const cleanErr = error ? String(error).slice(0, 500) : null;
+  if (isLocalTestDb()) {
+    const db = readLocalDb();
+    const idx = db.registrations.findIndex((r) => String(r.id) === String(id));
+    if (idx === -1) return null;
+    const rec = db.registrations[idx];
+    rec.whitelist_status = status;
+    rec.whitelist_method = method || rec.whitelist_method || null;
+    rec.whitelist_username = username || rec.whitelist_username || rec.nama_mc || null;
+    rec.whitelist_error = cleanErr;
+    rec.whitelist_processed_at = now;
+    writeLocalDb(db);
+    return rec;
+  }
+
+  const pool = await getPool();
+  const { rows } = await pool.query(
+    `UPDATE registrations
+     SET whitelist_status = $1,
+         whitelist_method = COALESCE($2, whitelist_method),
+         whitelist_username = COALESCE($3, whitelist_username, nama_mc),
+         whitelist_error = $4,
+         whitelist_processed_at = NOW()
+     WHERE id = $5
+     RETURNING id::text, kode, status, nama_mc, COALESCE(decision_note, '') AS decision_note,
+               last_notified_status, discord_notified_at, discord_error,
+               whitelist_status, whitelist_method, whitelist_username,
+               COALESCE(whitelist_attempts, 0) AS whitelist_attempts,
+               whitelist_error, whitelist_last_attempt_at, whitelist_processed_at,
+               updated_at`,
+    [status, method || null, username || null, cleanErr, id]
+  );
+  return rows[0] || null;
 }
