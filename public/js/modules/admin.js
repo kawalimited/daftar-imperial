@@ -2,7 +2,9 @@ import { $, SUBMISSION_LABELS, copyText, esc } from '../utils.js';
 import {
   adminCheckSession,
   adminDeleteSubmission,
+  adminFetchAutoAcc,
   adminFetchSubmissions,
+  adminSetAutoAcc,
   adminLogin,
   adminLogout,
   adminSaveConfig,
@@ -19,10 +21,10 @@ function whitelistMeta(x) {
   const ws = x.whitelist_status || '';
   const methodLabel = x.whitelist_method === 'api' ? 'Pterodactyl API' : x.whitelist_method === 'rcon' ? 'RCON' : '-';
   const map = {
-    success: ['BERHASIL', 'var(--green)'],
-    command_sent: ['MENUNGGU VERIFIKASI', '#ffd24a'],
-    pending: ['MENUNGGU / DIPROSES', '#ffd24a'],
-    failed: ['GAGAL', 'var(--red)']
+    success: ['VERIFIED (BERHASIL)', 'var(--green)'],
+    command_sent: ['COMMAND_SENT (MENUNGGU VERIFIKASI)', '#ffd24a'],
+    pending: ['PENDING (DIPROSES)', '#ffd24a'],
+    failed: ['FAILED (GAGAL)', 'var(--red)']
   };
   const [label, color] = map[ws] || ['BELUM DIPROSES', 'var(--mut)'];
   return { ws, label, color, methodLabel };
@@ -52,6 +54,7 @@ export function initAdmin({ getState, defaultConfig, onRender, onReloadRemote })
   let subs = [];
   let openId = '';
   let pendingDelId = '';
+  let autoAccState = { enabled: false, whitelist_method: null, whitelist_configured: false, whitelist_error: null };
 
   const tb = $('tb');
   if (tb) {
@@ -102,7 +105,7 @@ export function initAdmin({ getState, defaultConfig, onRender, onReloadRemote })
             const wl = whitelistMeta(x);
             const showWlBox = st === 'Diterima' || Boolean(wl.ws);
             const wlBox = showWlBox
-              ? `<div class="ex" style="margin-top:8px;border-left-color:${wl.color}"><b>Interview:</b> ${esc(st.toUpperCase())}<br><b>Whitelist:</b> <span style="color:${wl.color};font-weight:700">${esc(wl.label)}</span><br><b>Metode:</b> ${esc(wl.methodLabel)}<br><b>Username Minecraft:</b> ${esc(x.whitelist_username || x.nama_mc || '-')}${Number(x.whitelist_attempts || 0) > 0 ? `<br><b>Percobaan:</b> ${esc(x.whitelist_attempts)}` : ''}${x.whitelist_error ? `<div class="err" style="margin-top:4px">Pesan: ${esc(x.whitelist_error)}</div>` : ''}</div>`
+              ? `<div class="ex" style="margin-top:8px;border-left-color:${wl.color}"><b>Interview:</b> ${esc(st.toUpperCase())}${x.decision_source ? ` (${x.decision_source === 'auto' ? 'Otomatis' : 'Manual'})` : ''}<br><b>Whitelist:</b> <span style="color:${wl.color};font-weight:700">${esc(wl.label)}</span><br><b>Metode:</b> ${esc(wl.methodLabel)}<br><b>Username Minecraft:</b> ${esc(x.whitelist_username || x.nama_mc || '-')}${Number(x.whitelist_attempts || 0) > 0 ? `<br><b>Percobaan:</b> ${esc(x.whitelist_attempts)}` : ''}${x.whitelist_error ? `<div class="err" style="margin-top:4px">Pesan: ${esc(x.whitelist_error)}</div>` : ''}</div>`
               : '';
             const wlRetryBtn = st === 'Diterima' && wl.ws !== 'success' && wl.ws !== 'pending'
               ? `<button class="btn alt sm" data-wl-retry="${esc(x.id)}" type="button">Coba Ulang Whitelist</button>`
@@ -174,11 +177,118 @@ export function initAdmin({ getState, defaultConfig, onRender, onReloadRemote })
     }
   }
 
+  function renderAutoAccCard() {
+    const on = Boolean(autoAccState.enabled);
+    const badge = $('aa_badge');
+    const stLbl = $('aa_state_label');
+    const wlLbl = $('aa_wl_label');
+    const mLbl = $('aa_method_label');
+    const wlErr = $('aa_wl_err');
+    const btn = $('aa_toggle_btn');
+    if (!badge || !btn) return;
+
+    badge.textContent = on ? 'AKTIF' : 'NONAKTIF';
+    badge.style.background = on ? 'var(--gr)' : 'var(--sf2)';
+    stLbl.textContent = on ? 'AKTIF' : 'NONAKTIF';
+    wlLbl.textContent = on ? 'AKTIF' : 'NONAKTIF';
+
+    const methodText = autoAccState.whitelist_method === 'api'
+      ? 'PTERODACTYL API'
+      : autoAccState.whitelist_method === 'rcon'
+        ? 'RCON'
+        : 'BELUM DIATUR';
+    mLbl.textContent = methodText;
+
+    if (wlErr) {
+      if (autoAccState.whitelist_error) {
+        wlErr.hidden = false;
+        wlErr.textContent = autoAccState.whitelist_error;
+      } else {
+        wlErr.hidden = true;
+        wlErr.textContent = '';
+      }
+    }
+
+    btn.disabled = false;
+    btn.className = on ? 'btn alt sm' : 'btn sm';
+    btn.textContent = on ? 'Matikan AUTO ACC' : 'Aktifkan AUTO ACC';
+  }
+
+  async function loadAutoAcc() {
+    const errEl = $('aa_err');
+    try {
+      if (errEl) errEl.textContent = '';
+      const { res, data } = await adminFetchAutoAcc();
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Gagal memuat AUTO ACC');
+      autoAccState = {
+        enabled: Boolean(data.enabled),
+        whitelist_method: data.whitelist_method || null,
+        whitelist_configured: Boolean(data.whitelist_configured),
+        whitelist_error: data.whitelist_error || null
+      };
+      renderAutoAccCard();
+    } catch (err) {
+      if (errEl) errEl.textContent = err.message;
+    }
+  }
+
+  const aaToggleBtn = $('aa_toggle_btn');
+  const aaDlg = $('aa_dlg');
+  const aaCancel = $('aa_dlg_cancel');
+  const aaConfirm = $('aa_dlg_confirm');
+  let pendingAutoAccTarget = false;
+
+  if (aaToggleBtn && aaDlg) {
+    aaToggleBtn.addEventListener('click', () => {
+      pendingAutoAccTarget = !autoAccState.enabled;
+      if (pendingAutoAccTarget) {
+        $('aa_dlg_title').textContent = 'Aktifkan AUTO ACC';
+        $('aa_dlg_body').textContent =
+          'Apakah Anda yakin ingin mengaktifkan AUTO ACC?\n\nJika diaktifkan, pendaftar yang memenuhi kriteria akan diterima secara otomatis dan langsung diproses ke whitelist server Minecraft.\n\nPastikan konfigurasi whitelist sudah benar.';
+        aaConfirm.textContent = 'AKTIFKAN AUTO ACC';
+        aaConfirm.className = 'btn sm';
+      } else {
+        $('aa_dlg_title').textContent = 'Matikan AUTO ACC';
+        $('aa_dlg_body').textContent =
+          'Apakah Anda yakin ingin menonaktifkan AUTO ACC?\n\nSetelah dimatikan, penerimaan pendaftar kembali dilakukan secara manual dan Auto Whitelist tidak akan berjalan otomatis.';
+        aaConfirm.textContent = 'MATIKAN AUTO ACC';
+        aaConfirm.className = 'btn alt sm';
+      }
+      aaDlg.showModal();
+    });
+  }
+  if (aaCancel && aaDlg) aaCancel.addEventListener('click', () => aaDlg.close());
+  if (aaConfirm && aaDlg) {
+    aaConfirm.addEventListener('click', async () => {
+      aaConfirm.disabled = true;
+      const errEl = $('aa_err');
+      try {
+        if (errEl) errEl.textContent = '';
+        const { res, data } = await adminSetAutoAcc(pendingAutoAccTarget);
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Gagal menyimpan AUTO ACC');
+        autoAccState = {
+          enabled: Boolean(data.enabled),
+          whitelist_method: data.whitelist_method || null,
+          whitelist_configured: Boolean(data.whitelist_configured),
+          whitelist_error: data.whitelist_error || null
+        };
+        renderAutoAccCard();
+        $('at2').textContent = autoAccState.enabled ? 'AUTO ACC AKTIF' : 'AUTO ACC NONAKTIF';
+        aaDlg.close();
+      } catch (err) {
+        if (errEl) errEl.textContent = err.message;
+        aaDlg.close();
+      } finally {
+        aaConfirm.disabled = false;
+      }
+    });
+  }
+
   async function enter() {
     $('adm').hidden = false;
     $('at2').textContent = 'Terhubung ke database';
     fill();
-    await loadSubmissions();
+    await Promise.all([loadAutoAcc(), loadSubmissions()]);
   }
 
   function leave() {
