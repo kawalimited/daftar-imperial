@@ -292,7 +292,7 @@ export async function updateRegistrationStatus(id, status, decisionNote, decisio
      SET status = $1,
          decision_note = COALESCE($2, decision_note),
          decision_source = $4,
-         decided_at = CASE WHEN $4::text IS NULL THEN NULL ELSE NOW() END,
+         decided_at = CASE WHEN $5 THEN NOW() ELSE NULL END,
          updated_at = NOW()
      WHERE id = $3
      RETURNING id::text, kode, status, nama_mc, COALESCE(decision_note, '') AS decision_note,
@@ -302,7 +302,7 @@ export async function updateRegistrationStatus(id, status, decisionNote, decisio
                COALESCE(whitelist_attempts, 0) AS whitelist_attempts,
                whitelist_error, whitelist_last_attempt_at, whitelist_processed_at,
                updated_at`,
-    [status, cleanNote, id, sourceVal]
+    [status, cleanNote, id, sourceVal, isDecided]
   );
   return rows[0] || null;
 }
