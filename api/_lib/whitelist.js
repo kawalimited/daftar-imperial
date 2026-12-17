@@ -170,12 +170,45 @@ async function fetchWithTimeout(url, options, timeoutMs = DEFAULT_TIMEOUT_MS) {
   }
 }
 
+async function buildPterodactylError(res, stepLabel) {
+  const baseMsg = pterodactylErrorMessage(res.status);
+  const contentType = String(res.headers.get('content-type') || '').toLowerCase();
+  const cfRay = res.headers.get('cf-ray');
+  const rawBody = await res.text().catch(() => '');
+  const lowerBody = rawBody.toLowerCase();
+
+  if (
+    res.status === 403 &&
+    (contentType.includes('text/html') ||
+      Boolean(cfRay) ||
+      lowerBody.includes('cloudflare') ||
+      lowerBody.includes('attention required') ||
+      lowerBody.includes('just a moment'))
+  ) {
+    return `Request ke ${stepLabel} diblokir oleh firewall/Cloudflare (403). Hubungi host untuk mengizinkan akses API dari Vercel atau aktifkan port RCON.`;
+  }
+
+  let detail = '';
+  try {
+    const parsed = JSON.parse(rawBody);
+    const first = parsed?.errors?.[0];
+    if (first?.detail) detail = String(first.detail).slice(0, 140);
+    else if (first?.code) detail = String(first.code).slice(0, 80);
+  } catch {}
+
+  if (detail) {
+    return `${baseMsg} [${stepLabel}: ${detail}]`;
+  }
+  return `${baseMsg} [${stepLabel}]`;
+}
+
 async function executeViaPterodactyl(config, command) {
   const { url, key, serverId } = config.api;
   const baseHeaders = {
     Authorization: `Bearer ${key}`,
     Accept: 'Application/vnd.pterodactyl.v1+json',
-    'Content-Type': 'application/json'
+    'Content-Type': 'application/json',
+    'User-Agent': 'ImperialHardcore-Whitelist/1.0'
   };
   const encodedId = encodeURIComponent(serverId);
 
@@ -189,7 +222,7 @@ async function executeViaPterodactyl(config, command) {
       return {
         status: 'failed',
         method: 'api',
-        error: pterodactylErrorMessage(resState.status)
+        error: await buildPterodactylError(resState, '/resources')
       };
     }
     const stateJson = await resState.json().catch(() => null);
@@ -224,7 +257,7 @@ async function executeViaPterodactyl(config, command) {
     return {
       status: 'failed',
       method: 'api',
-      error: pterodactylErrorMessage(resCmd.status)
+      error: await buildPterodactylError(resCmd, '/command')
     };
   } catch (err) {
     const isAbort = err?.name === 'AbortError';
