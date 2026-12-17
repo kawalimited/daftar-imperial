@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS registrations (
   siap_ban VARCHAR(40) NOT NULL,
   gk_gila_war VARCHAR(40) NOT NULL,
   decision_note TEXT NOT NULL DEFAULT '',
+  decision_source VARCHAR(16),
+  decided_at TIMESTAMPTZ,
   last_notified_status VARCHAR(20),
   discord_notified_at TIMESTAMPTZ,
   discord_error TEXT,
@@ -39,6 +41,8 @@ CREATE TABLE IF NOT EXISTS registrations (
 
 -- Migrasi aman untuk database yang sudah ada sebelumnya
 ALTER TABLE registrations ADD COLUMN IF NOT EXISTS decision_note TEXT NOT NULL DEFAULT '';
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS decision_source VARCHAR(16);
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS decided_at TIMESTAMPTZ;
 ALTER TABLE registrations ADD COLUMN IF NOT EXISTS last_notified_status VARCHAR(20);
 ALTER TABLE registrations ADD COLUMN IF NOT EXISTS discord_notified_at TIMESTAMPTZ;
 ALTER TABLE registrations ADD COLUMN IF NOT EXISTS discord_error TEXT;
