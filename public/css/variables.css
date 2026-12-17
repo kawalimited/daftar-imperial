@@ -1,15 +1,22 @@
 :root {
-  --bg: #000;
-  --sf: #140909;
-  --sf2: #220e0f;
+  --bg: #050202;
+  --bg-deep: #090304;
+  --bg-charcoal: #110607;
+  --bg-burgundy: #1e0709;
+  --sf: #140809;
+  --sf2: #210c0e;
+  --sf-glass: rgba(18, 7, 8, 0.88);
   --fg: #f7f0f0;
-  --mut: #bba6a6;
+  --mut: #bca6a6;
   --gr: #d4151c;
+  --gr-glow: rgba(212, 21, 28, 0.22);
   --dirt: #6e0d12;
   --red: #ff4d5e;
+  --green: #62d24b;
   --gold: #f3e9e9;
   --ink: #fff;
   --line: #4d1014;
+  --line-bright: #7c1c22;
   --font-body: Inter, system-ui, sans-serif;
   --font-display: Silkscreen, monospace;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
