@@ -4,7 +4,7 @@
   "description": "Website pendaftaran dan panel pengurus Imperial Hardcore | Java Edition (Vercel + PostgreSQL)",
   "type": "module",
   "scripts": {
-    "dev": "node server.mjs",
+    "dev": "node scripts/dev-server.mjs",
     "build": "node scripts/build.mjs",
     "test": "node scripts/test-e2e.mjs"
   },
