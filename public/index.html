@@ -98,43 +98,29 @@
 <section id="daftar">
   <div class="head">
     <div class="eye">Formulir</div>
-    <h2>Daftar &amp; Interview</h2>
+    <h2>Daftar Imperial Hardcore</h2>
     <p>Seleksi khusus Minecraft Java Edition. Isi seluruh bagian dengan jujur dan lengkap.</p>
     <p id="fn">Isi dengan jujur. Kolom bertanda * wajib diisi.</p>
   </div>
   <div class="fg">
     <form class="blk" id="f" novalidate="">
-      <div class="prog" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+      <div class="prog" aria-hidden="true"><i class="on"></i><i></i></div>
       <div class="step-tabs" role="tablist" aria-label="Tahap formulir pendaftaran">
         <button class="step-pill is-active" type="button" data-step-go="0">1. Data Diri</button>
-        <button class="step-pill" type="button" data-step-go="1">2. Interview RP</button>
-        <button class="step-pill" type="button" data-step-go="2">3. Komitmen</button>
+        <button class="step-pill" type="button" data-step-go="1">2. Komitmen</button>
       </div>
 
       <div class="form-step" data-step="0">
-        <div class="two"><label><b>Nama IRL *</b><input name="nama_irl" id="f_irl" maxlength="40" required="" autocomplete="name"></label><label><b>Username Minecraft Java *</b><input name="nama_mc" id="f_mc" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" required="" placeholder="Username Java"></label></div>
-        <div class="two"><label><b>Versi Minecraft Java *</b><input name="versi" id="f_ver" maxlength="30" required="" placeholder="Contoh: Java 1.21.4"></label><label><b>Umur *</b><input name="umur" id="f_umur" type="number" min="13" max="99" required=""></label></div>
-        <div class="two"><label><b>Kontak Discord *</b><input name="kontak" id="f_kontak" required="" placeholder="username Discord"></label><label><b>Pengalaman roleplay *</b><select name="pengalaman" id="f_pengalaman" required=""><option value="">Pilih...</option><option>Belum pernah</option><option>Pernah 1 server</option><option>Pernah beberapa server</option><option>Berpengalaman sebagai staff / faction leader</option></select></label></div>
-        <label><b>Apakah kamu memiliki microphone dan bersedia voice chat saat RP? *</b><select name="voice" id="f_voice" required=""><option value="">Pilih...</option><option>Ya, tersedia dan bersedia</option><option>Belum tersedia</option></select></label>
-        <div class="step-nav"><span></span><button class="btn" type="button" data-step-next>Lanjut ke Interview →</button></div>
+        <div class="two"><label><b>NAMA RP *</b><input name="nama_rp" id="f_rp_name" maxlength="80" required="" placeholder="Nama karakter RP"></label><label><b>USERNAME MINECRAFT *</b><input name="nama_mc" id="f_mc" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" required="" placeholder="Username Minecraft"></label></div>
+        <div class="two"><label><b>UMUR *</b><input name="umur" id="f_umur" type="number" min="13" max="99" required=""></label><label><b>KONTAK WHATSAPP *</b><input name="kontak" id="f_kontak" maxlength="100" required="" placeholder="Contoh: 081234567890"></label></div>
+        <div class="step-nav"><span></span><button class="btn" type="button" data-step-next>Lanjut ke Komitmen →</button></div>
       </div>
 
       <div class="form-step" data-step="1" hidden="">
-        <div class="head" style="margin:4px 0 0"><div class="eye">Bagian interview</div><h3>Pengetahuan Roleplay</h3><p>Jawab menggunakan pemahaman sendiri. Jawaban akan ditinjau oleh pengurus.</p></div>
-        <label><b>Apa arti RP (Roleplay)? *</b><textarea name="arti_rp" id="f_rp" rows="3" required=""></textarea></label>
-        <label><b>Apa perbedaan IC dan OOC? *</b><textarea name="arti_ooc" id="f_ooc" rows="3" required=""></textarea></label>
-        <label><b>Jelaskan Metagaming dan berikan contoh. *</b><textarea name="arti_ic" id="f_ic" rows="3" required=""></textarea></label>
-        <label><b>Jika karakter kamu kalah dalam konflik, bagaimana kamu akan meresponsnya? *</b><textarea name="situasi_kalah" id="f_kalah" rows="3" required=""></textarea></label>
-        <label><b>Jika kamu mengetahui informasi rahasia dari Discord tetapi karakter kamu tidak mengetahuinya, apa yang akan kamu lakukan? *</b><textarea name="situasi_info" id="f_info" rows="3" required=""></textarea></label>
-        <label><b>Ceritakan konsep karakter yang ingin kamu mainkan (nama, asal-usul, sifat, tujuan). *</b><textarea name="karakter" id="f_karakter" rows="4" required=""></textarea></label>
-        <div class="step-nav"><button class="btn alt" type="button" data-step-prev>← Kembali</button><button class="btn" type="button" data-step-next>Lanjut ke Komitmen →</button></div>
-      </div>
-
-      <div class="form-step" data-step="2" hidden="">
-        <label><b>Mengapa kamu ingin bergabung dengan Imperial Hardcore? *</b><textarea name="alasan" id="f_alasan" rows="3" required=""></textarea></label>
-        <label><b>Kapan biasanya kamu bisa bermain? *</b><select name="jadwal" id="f_jadwal" required=""><option value="">Pilih...</option><option>Hari biasa: malam</option><option>Siang dan malam</option><option>Akhir pekan</option><option>Jadwal tidak tetap</option></select></label>
-        <label><b>Kesediaan mematuhi rules dan menerima sanksi yang berlaku *</b><select name="siap_ban" id="f_ban" required=""><option value="">Pilih...</option><option>Setuju, saya bersedia</option><option>Tidak setuju</option></select></label>
-        <label><b>Kesediaan mengikuti alur RP dan tidak memaksakan konflik / war *</b><select name="gk_gila_war" id="f_war" required=""><option value="">Pilih...</option><option>Setuju, saya bersedia</option><option>Tidak setuju</option></select></label>
+        <label><b>ALASAN INGIN GABUNG IMPERIAL *</b><textarea name="alasan" id="f_alasan" rows="3" required=""></textarea></label>
+        <label><b>KAPAN BIASANYA KAMU BERMAIN *</b><select name="jadwal" id="f_jadwal" required=""><option value="">Pilih...</option><option>Hari biasa: malam</option><option>Siang dan malam</option><option>Akhir pekan</option><option>Jadwal tidak tetap</option></select></label>
+        <label><b>KESEDIAAN MEMATUHI RULES DAN MENERIMA SANKSI YANG BERLAKU *</b><select name="siap_ban" id="f_ban" required=""><option value="">Pilih...</option><option>Setuju, saya bersedia</option><option>Tidak setuju</option></select></label>
+        <label><b>KESEDIAAN MENGIKUTI ALUR RP DAN TIDAK MEMAKSAKAN KONFLIK / WAR *</b><select name="gk_gila_war" id="f_war" required=""><option value="">Pilih...</option><option>Setuju, saya bersedia</option><option>Tidak setuju</option></select></label>
         <label class="ck"><input type="checkbox" id="f_ok"><span>Saya sudah membaca semua rules di atas dan paham isinya.</span></label>
         <div class="step-nav"><button class="btn alt" type="button" data-step-prev>← Kembali</button><button class="btn" id="sb" type="submit">Kirim pendaftaran</button></div>
       </div>
@@ -147,10 +133,10 @@
         <img id="ci" alt="Logo" src="/assets/logos/imperial-hardcore-logo.jpg">
         <div><small>Kartu member</small><div class="v" id="cn2">Imperial Hardcore</div></div>
       </div>
-      <div><small>Nama MC</small><div class="v" id="c1">-</div></div>
+      <div><small>Username Minecraft</small><div class="v" id="c1">-</div></div>
       <div class="two">
-        <div><small>Versi</small><div class="v" id="c2">-</div></div>
-        <div><small>Pengalaman RP</small><div class="v" id="c3">-</div></div>
+        <div><small>Nama RP</small><div class="v" id="c2">-</div></div>
+        <div><small>Umur</small><div class="v" id="c3">-</div></div>
       </div>
       <div><small>Status</small><div class="v" style="color:var(--gold)">Calon member</div></div>
     </aside>
