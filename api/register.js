@@ -13,19 +13,10 @@ import { sendDiscordDecisionNotification } from './_lib/discord.js';
 import { resolveWhitelistConfig, runWhitelistAdd } from './_lib/whitelist.js';
 
 const REQUIRED_FIELDS = [
-  'nama_irl',
+  'nama_rp',
   'nama_mc',
-  'versi',
   'umur',
   'kontak',
-  'pengalaman',
-  'voice',
-  'arti_rp',
-  'arti_ooc',
-  'arti_ic',
-  'situasi_kalah',
-  'situasi_info',
-  'karakter',
   'alasan',
   'jadwal',
   'siap_ban',
@@ -58,13 +49,16 @@ export default async function handler(req, res) {
     clean[field] = val;
   }
 
-  if (clean.nama_irl.length > 80) {
-    return sendJson(res, 400, { ok: false, error: 'Nama IRL terlalu panjang.' });
+  if (clean.nama_rp.length > 80) {
+    return sendJson(res, 400, { ok: false, error: 'NAMA RP terlalu panjang.' });
+  }
+  if (clean.kontak.length > 100) {
+    return sendJson(res, 400, { ok: false, error: 'KONTAK WHATSAPP terlalu panjang.' });
   }
   if (!/^[A-Za-z0-9_]{3,16}$/.test(clean.nama_mc)) {
     return sendJson(res, 400, {
       ok: false,
-      error: 'Username Minecraft Java harus 3–16 karakter (huruf, angka, atau underscore).'
+      error: 'USERNAME MINECRAFT harus 3–16 karakter (huruf, angka, atau underscore).'
     });
   }
 
