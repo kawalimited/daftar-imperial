@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { createAppServer } from '../server.mjs';
+import { createAppServer } from './dev-server.mjs';
 
 const tmpDb = path.join(os.tmpdir(), `ih-e2e-${Date.now()}.json`);
 process.env.LOCAL_DB_PATH = tmpDb;
@@ -50,6 +50,20 @@ try {
   assert.ok(homeHtml.includes('Terhubung dengan Server'));
   assert.ok(homeHtml.includes('srv_live_label'));
   assert.ok(homeHtml.includes('/js/main.js'));
+  assert.ok(homeHtml.includes('NAMA RP *'));
+  assert.ok(homeHtml.includes('USERNAME MINECRAFT *'));
+  assert.ok(homeHtml.includes('UMUR *'));
+  assert.ok(homeHtml.includes('KONTAK WHATSAPP *'));
+  assert.ok(homeHtml.includes('ALASAN INGIN GABUNG IMPERIAL *'));
+  assert.ok(homeHtml.includes('KAPAN BIASANYA KAMU BERMAIN *'));
+  assert.ok(homeHtml.includes('KESEDIAAN MEMATUHI RULES DAN MENERIMA SANKSI YANG BERLAKU *'));
+  assert.ok(homeHtml.includes('KESEDIAAN MENGIKUTI ALUR RP DAN TIDAK MEMAKSAKAN KONFLIK / WAR *'));
+  assert.ok(!homeHtml.includes('2. Interview RP'));
+  assert.ok(!homeHtml.includes('name="arti_rp"'));
+  assert.ok(!homeHtml.includes('name="pengalaman"'));
+  assert.ok(!homeHtml.includes('name="voice"'));
+  assert.ok(!homeHtml.includes('name="nama_irl"'));
+  assert.ok(!homeHtml.includes('MINECTRAFT'));
 
   const staticAssets = [
     ['/css/variables.css', 'text/css'],
@@ -100,25 +114,16 @@ try {
   const badReg = await fetch(`${base}/api/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ nama_irl: 'Budi' })
+    body: JSON.stringify({ nama_rp: 'LordArthur' })
   });
   assert.equal(badReg.status, 400);
 
   // 4. Valid registration succeeds & returns IH-XXXXXX code
   const validPayload = {
-    nama_irl: 'Budi Santoso',
+    nama_rp: 'Arthur Pendragon',
     nama_mc: 'Budi_RP',
-    versi: 'Java 1.21.4',
     umur: '19',
-    kontak: 'budi#1234',
-    pengalaman: 'Pernah 1 server',
-    voice: 'Ya, tersedia dan bersedia',
-    arti_rp: 'Memerankan karakter sesuai cerita dunia.',
-    arti_ooc: 'IC di dalam karakter, OOC di luar karakter.',
-    arti_ic: 'Memakai info OOC untuk keuntungan IC, contoh lihat stream musuh.',
-    situasi_kalah: 'Menerima konsekuensi RP dengan sportif.',
-    situasi_info: 'Mengabaikan info tersebut karena karakter tidak tahu.',
-    karakter: 'Pedagang keliling dari desa utara yang ingin membuka toko.',
+    kontak: '081234567890',
     alasan: 'Ingin merasakan RP hardcore yang serius.',
     jadwal: 'Hari biasa: malam',
     siap_ban: 'Setuju, saya bersedia',
@@ -146,7 +151,7 @@ try {
   const stBaru = await stBaruRes.json();
   assert.equal(stBaru.registration.status, 'Baru');
   assert.equal(stBaru.registration.nama_mc, 'Budi_RP');
-  assert.equal(stBaru.registration.nama_irl, undefined);
+  assert.equal(stBaru.registration.nama_rp, undefined);
   assert.equal(stBaru.registration.kontak, undefined);
   assert.equal(stBaru.registration.arti_rp, undefined);
 
@@ -182,8 +187,8 @@ try {
   assert.ok(embedStr.includes('Budi_RP'));
   assert.ok(embedStr.includes(regData.kode));
   assert.ok(embedStr.includes('DITERIMA'));
-  assert.ok(!embedStr.includes('Budi Santoso')); // no nama_irl
-  assert.ok(!embedStr.includes('budi#1234')); // no kontak
+  assert.ok(!embedStr.includes('Arthur Pendragon')); // no nama_rp
+  assert.ok(!embedStr.includes('081234567890')); // no kontak
 
   const stAccept = await (await fetch(`${base}/api/status?kode=${regData.kode}`)).json();
   assert.equal(stAccept.registration.status, 'Diterima');
@@ -228,6 +233,88 @@ try {
   const retryJson = await retryRes.json();
   assert.equal(retryJson.discord.sent, true);
   assert.equal(retryJson.submission.discord_error, null);
+
+  // 10b. Admin enables AUTO ACC -> new submission auto-accepted & whitelist uses nama_mc (NOT nama_rp)
+  const mockWlCommands = [];
+  const mockPtero = http.createServer(async (req, res) => {
+    if (req.url.endsWith('/resources')) {
+      res.setHeader('Content-Type', 'application/json');
+      res.statusCode = 200;
+      res.end(JSON.stringify({ attributes: { current_state: 'running' } }));
+      return;
+    }
+    if (req.url.endsWith('/command') && req.method === 'POST') {
+      const chunks = [];
+      for await (const c of req) chunks.push(c);
+      mockWlCommands.push(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'));
+      res.statusCode = 204;
+      res.end();
+      return;
+    }
+    if (req.url.includes('/files/contents')) {
+      res.setHeader('Content-Type', 'application/json');
+      res.statusCode = 200;
+      res.end(JSON.stringify([{ uuid: 'test', name: 'Raka_MC' }]));
+      return;
+    }
+    res.statusCode = 404;
+    res.end();
+  });
+  await new Promise((resolve) => mockPtero.listen(0, '127.0.0.1', resolve));
+  const pteroAddr = mockPtero.address();
+  process.env.WHITELIST_METHOD = 'api';
+  process.env.PTERODACTYL_URL = `http://127.0.0.1:${pteroAddr.port}`;
+  process.env.PTERODACTYL_API_KEY = 'ptlc_test_key';
+  process.env.PTERODACTYL_SERVER_ID = 'srv12345';
+
+  const enableAa = await fetch(`${base}/api/admin/auto-acc`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieHeader },
+    body: JSON.stringify({ enabled: true })
+  });
+  assert.equal(enableAa.status, 200);
+  const enableAaJson = await enableAa.json();
+  assert.equal(enableAaJson.enabled, true);
+  assert.equal(enableAaJson.whitelist_method, 'api');
+
+  const autoPayload = {
+    nama_rp: 'Ksatria Raka',
+    nama_mc: 'Raka_MC',
+    umur: '21',
+    kontak: '089876543210',
+    alasan: 'Mau bangun kerajaan bersama teman.',
+    jadwal: 'Siang dan malam',
+    siap_ban: 'Setuju, saya bersedia',
+    gk_gila_war: 'Setuju, saya bersedia',
+    setuju_rules: true
+  };
+  const autoRegRes = await fetch(`${base}/api/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(autoPayload)
+  });
+  assert.equal(autoRegRes.status, 201);
+  const autoRegJson = await autoRegRes.json();
+  assert.equal(autoRegJson.status, 'Diterima');
+  assert.equal(mockWlCommands.length, 1);
+  assert.equal(mockWlCommands[0].command, 'whitelist add Raka_MC');
+  assert.ok(!mockWlCommands[0].command.includes('Ksatria'));
+
+  // Disable AUTO ACC again so test DB stays clean
+  const disableAa = await fetch(`${base}/api/admin/auto-acc`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieHeader },
+    body: JSON.stringify({ enabled: false })
+  });
+  assert.equal(disableAa.status, 200);
+  assert.equal((await disableAa.json()).enabled, false);
+
+  await new Promise((resolve) => mockPtero.close(resolve));
+  await fetch(`${base}/api/admin/submissions`, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieHeader },
+    body: JSON.stringify({ id: autoRegJson.id })
+  });
 
   // 11. Delete & logout
   const delRes = await fetch(`${base}/api/admin/submissions`, {
