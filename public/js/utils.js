@@ -38,22 +38,31 @@ export const STATUS_BADGES = {
   closed: ['Ditutup', '#ff4d5e']
 };
 
-export const SUBMISSION_LABELS = [
-  ['nama_irl', 'Nama IRL'],
-  ['nama_mc', 'Username Minecraft Java'],
-  ['versi', 'Versi Java'],
-  ['umur', 'Umur'],
-  ['kontak', 'Discord'],
-  ['pengalaman', 'Pengalaman RP'],
-  ['voice', 'Voice chat'],
-  ['arti_rp', 'Arti RP'],
-  ['arti_ooc', 'IC dan OOC'],
-  ['arti_ic', 'Metagaming'],
-  ['situasi_kalah', 'Respons saat kalah'],
-  ['situasi_info', 'Informasi OOC'],
-  ['karakter', 'Konsep karakter'],
-  ['alasan', 'Alasan bergabung'],
-  ['jadwal', 'Jadwal bermain'],
-  ['siap_ban', 'Persetujuan rules'],
-  ['gk_gila_war', 'Komitmen RP']
+export const DATA_DIRI_LABELS = [
+  ['nama_rp', 'NAMA RP'],
+  ['nama_mc', 'USERNAME MINECRAFT'],
+  ['umur', 'UMUR'],
+  ['kontak', 'KONTAK WHATSAPP']
+];
+
+export const KOMITMEN_LABELS = [
+  ['alasan', 'ALASAN INGIN GABUNG IMPERIAL'],
+  ['jadwal', 'KAPAN BIASANYA KAMU BERMAIN'],
+  ['siap_ban', 'KESEDIAAN MEMATUHI RULES DAN MENERIMA SANKSI YANG BERLAKU'],
+  ['gk_gila_war', 'KESEDIAAN MENGIKUTI ALUR RP DAN TIDAK MEMAKSAKAN KONFLIK / WAR']
+];
+
+export const SUBMISSION_LABELS = [...DATA_DIRI_LABELS, ...KOMITMEN_LABELS];
+
+export const LEGACY_SUBMISSION_LABELS = [
+  ['nama_irl', 'Nama IRL (Lama)'],
+  ['versi', 'Versi Minecraft Java (Lama)'],
+  ['pengalaman', 'Pengalaman Roleplay (Lama)'],
+  ['voice', 'Voice Chat (Lama)'],
+  ['arti_rp', 'Arti RP (Lama)'],
+  ['arti_ooc', 'Perbedaan IC dan OOC (Lama)'],
+  ['arti_ic', 'Metagaming (Lama)'],
+  ['situasi_kalah', 'Respons saat kalah (Lama)'],
+  ['situasi_info', 'Informasi OOC (Lama)'],
+  ['karakter', 'Konsep karakter (Lama)']
 ];
