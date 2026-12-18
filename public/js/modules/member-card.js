@@ -5,11 +5,11 @@ export function updateMemberCard() {
   const c2 = $('c2');
   const c3 = $('c3');
   const mc = $('f_mc');
-  const ver = $('f_ver');
-  const exp = $('f_pengalaman');
+  const rp = $('f_rp_name');
+  const umur = $('f_umur');
   if (c1 && mc) c1.textContent = mc.value || '-';
-  if (c2 && ver) c2.textContent = ver.value || '-';
-  if (c3 && exp) c3.textContent = exp.value || '-';
+  if (c2 && rp) c2.textContent = rp.value || '-';
+  if (c3 && umur) c3.textContent = umur.value ? `${umur.value} th` : '-';
 }
 
 export function initMemberCard() {
