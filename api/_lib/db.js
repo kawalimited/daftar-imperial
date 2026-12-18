@@ -30,23 +30,24 @@ async function getPool() {
         id BIGSERIAL PRIMARY KEY,
         kode VARCHAR(16) NOT NULL UNIQUE,
         status VARCHAR(20) NOT NULL DEFAULT 'Baru' CHECK (status IN ('Baru', 'Diterima', 'Ditolak')),
-        nama_irl VARCHAR(80) NOT NULL,
+        nama_rp VARCHAR(80),
         nama_mc VARCHAR(32) NOT NULL,
-        versi VARCHAR(40) NOT NULL,
         umur INTEGER NOT NULL CHECK (umur >= 13 AND umur <= 99),
         kontak VARCHAR(100) NOT NULL,
-        pengalaman VARCHAR(100) NOT NULL,
-        voice VARCHAR(100) NOT NULL,
-        arti_rp TEXT NOT NULL,
-        arti_ooc TEXT NOT NULL,
-        arti_ic TEXT NOT NULL,
-        situasi_kalah TEXT NOT NULL,
-        situasi_info TEXT NOT NULL,
-        karakter TEXT NOT NULL,
         alasan TEXT NOT NULL,
         jadwal VARCHAR(80) NOT NULL,
         siap_ban VARCHAR(40) NOT NULL,
         gk_gila_war VARCHAR(40) NOT NULL,
+        nama_irl VARCHAR(80),
+        versi VARCHAR(40),
+        pengalaman VARCHAR(100),
+        voice VARCHAR(100),
+        arti_rp TEXT,
+        arti_ooc TEXT,
+        arti_ic TEXT,
+        situasi_kalah TEXT,
+        situasi_info TEXT,
+        karakter TEXT,
         decision_note TEXT NOT NULL DEFAULT '',
         last_notified_status VARCHAR(20),
         discord_notified_at TIMESTAMPTZ,
@@ -54,6 +55,27 @@ async function getPool() {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      ALTER TABLE registrations ADD COLUMN IF NOT EXISTS nama_rp VARCHAR(80);
+      ALTER TABLE registrations ADD COLUMN IF NOT EXISTS nama_irl VARCHAR(80);
+      ALTER TABLE registrations ADD COLUMN IF NOT EXISTS versi VARCHAR(40);
+      ALTER TABLE registrations ADD COLUMN IF NOT EXISTS pengalaman VARCHAR(100);
+      ALTER TABLE registrations ADD COLUMN IF NOT EXISTS voice VARCHAR(100);
+      ALTER TABLE registrations ADD COLUMN IF NOT EXISTS arti_rp TEXT;
+      ALTER TABLE registrations ADD COLUMN IF NOT EXISTS arti_ooc TEXT;
+      ALTER TABLE registrations ADD COLUMN IF NOT EXISTS arti_ic TEXT;
+      ALTER TABLE registrations ADD COLUMN IF NOT EXISTS situasi_kalah TEXT;
+      ALTER TABLE registrations ADD COLUMN IF NOT EXISTS situasi_info TEXT;
+      ALTER TABLE registrations ADD COLUMN IF NOT EXISTS karakter TEXT;
+      ALTER TABLE registrations ALTER COLUMN nama_irl DROP NOT NULL;
+      ALTER TABLE registrations ALTER COLUMN versi DROP NOT NULL;
+      ALTER TABLE registrations ALTER COLUMN pengalaman DROP NOT NULL;
+      ALTER TABLE registrations ALTER COLUMN voice DROP NOT NULL;
+      ALTER TABLE registrations ALTER COLUMN arti_rp DROP NOT NULL;
+      ALTER TABLE registrations ALTER COLUMN arti_ooc DROP NOT NULL;
+      ALTER TABLE registrations ALTER COLUMN arti_ic DROP NOT NULL;
+      ALTER TABLE registrations ALTER COLUMN situasi_kalah DROP NOT NULL;
+      ALTER TABLE registrations ALTER COLUMN situasi_info DROP NOT NULL;
+      ALTER TABLE registrations ALTER COLUMN karakter DROP NOT NULL;
       ALTER TABLE registrations ADD COLUMN IF NOT EXISTS decision_note TEXT NOT NULL DEFAULT '';
       ALTER TABLE registrations ADD COLUMN IF NOT EXISTS decision_source VARCHAR(16);
       ALTER TABLE registrations ADD COLUMN IF NOT EXISTS decided_at TIMESTAMPTZ;
@@ -132,29 +154,18 @@ export async function insertRegistration(record) {
   const pool = await getPool();
   const { rows } = await pool.query(
     `INSERT INTO registrations (
-      kode, status, nama_irl, nama_mc, versi, umur, kontak, pengalaman, voice,
-      arti_rp, arti_ooc, arti_ic, situasi_kalah, situasi_info, karakter, alasan,
-      jadwal, siap_ban, gk_gila_war
+      kode, status, nama_rp, nama_mc, umur, kontak,
+      alasan, jadwal, siap_ban, gk_gila_war
     ) VALUES (
-      $1, 'Baru', $2, $3, $4, $5, $6, $7, $8,
-      $9, $10, $11, $12, $13, $14, $15,
-      $16, $17, $18
+      $1, 'Baru', $2, $3, $4, $5,
+      $6, $7, $8, $9
     ) RETURNING id, kode, status, created_at`,
     [
       record.kode,
-      record.nama_irl,
+      record.nama_rp,
       record.nama_mc,
-      record.versi,
       record.umur,
       record.kontak,
-      record.pengalaman,
-      record.voice,
-      record.arti_rp,
-      record.arti_ooc,
-      record.arti_ic,
-      record.situasi_kalah,
-      record.situasi_info,
-      record.karakter,
       record.alasan,
       record.jadwal,
       record.siap_ban,
@@ -238,7 +249,8 @@ export async function listRegistrations({ status, q } = {}) {
   if (q) {
     params.push(`%${q}%`);
     where.push(`(
-      nama_irl ILIKE $${params.length}
+      nama_rp ILIKE $${params.length}
+      OR nama_irl ILIKE $${params.length}
       OR nama_mc ILIKE $${params.length}
       OR kontak ILIKE $${params.length}
       OR kode ILIKE $${params.length}
@@ -247,9 +259,10 @@ export async function listRegistrations({ status, q } = {}) {
     )`);
   }
   const sql = `
-    SELECT id::text, kode, status, nama_irl, nama_mc, versi, umur, kontak,
-           pengalaman, voice, arti_rp, arti_ooc, arti_ic, situasi_kalah,
-           situasi_info, karakter, alasan, jadwal, siap_ban, gk_gila_war,
+    SELECT id::text, kode, status, nama_rp, nama_mc, umur, kontak,
+           alasan, jadwal, siap_ban, gk_gila_war,
+           nama_irl, versi, pengalaman, voice, arti_rp, arti_ooc, arti_ic,
+           situasi_kalah, situasi_info, karakter,
            COALESCE(decision_note, '') AS decision_note,
            last_notified_status, discord_notified_at, discord_error,
            decision_source, decided_at,
