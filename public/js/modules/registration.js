@@ -4,15 +4,14 @@ import { updateMemberCard } from './member-card.js';
 
 const FKEY = 'kh_form';
 const STEP_FIELDS = [
-  ['f_irl', 'f_mc', 'f_ver', 'f_umur', 'f_kontak', 'f_pengalaman', 'f_voice'],
-  ['f_rp', 'f_ooc', 'f_ic', 'f_kalah', 'f_info', 'f_karakter'],
+  ['f_rp_name', 'f_mc', 'f_umur', 'f_kontak'],
   ['f_alasan', 'f_jadwal', 'f_ban', 'f_war']
 ];
 const FIDS = STEP_FIELDS.flat();
 
 function buildSummaryText(state, kode) {
   const v = (id) => $(id).value.trim() || '-';
-  return `*PENDAFTARAN ${state.name.toUpperCase()} — JAVA EDITION*\nKode: ${kode}\n\nNama IRL: ${v('f_irl')}\nUsername Java: ${v('f_mc')}\nVersi Java: ${v('f_ver')}\nUmur: ${v('f_umur')}\nDiscord: ${v('f_kontak')}\nPengalaman RP: ${v('f_pengalaman')}\nVoice chat: ${v('f_voice')}\n\nArti RP: ${v('f_rp')}\nIC dan OOC: ${v('f_ooc')}\nMetagaming: ${v('f_ic')}\nRespons saat kalah: ${v('f_kalah')}\nInformasi OOC: ${v('f_info')}\nKonsep karakter: ${v('f_karakter')}\nAlasan bergabung: ${v('f_alasan')}\nJadwal bermain: ${v('f_jadwal')}\n\nPersetujuan rules: ${v('f_ban')}\nKomitmen RP: ${v('f_war')}`;
+  return `*PENDAFTARAN ${state.name.toUpperCase()} — JAVA EDITION*\nKode: ${kode}\n\nDATA DIRI\nNAMA RP: ${v('f_rp_name')}\nUSERNAME MINECRAFT: ${v('f_mc')}\nUMUR: ${v('f_umur')}\nKONTAK WHATSAPP: ${v('f_kontak')}\n\nKOMITMEN\nALASAN INGIN GABUNG IMPERIAL: ${v('f_alasan')}\nKAPAN BIASANYA KAMU BERMAIN: ${v('f_jadwal')}\nKESEDIAAN MEMATUHI RULES DAN MENERIMA SANKSI YANG BERLAKU: ${v('f_ban')}\nKESEDIAAN MENGIKUTI ALUR RP DAN TIDAK MEMAKSAKAN KONFLIK / WAR: ${v('f_war')}`;
 }
 
 function showResultModal(state, kode, okSend) {
@@ -77,7 +76,7 @@ export function initRegistration(getState) {
       const mc = $('f_mc').value.trim();
       if (!/^[A-Za-z0-9_]{3,16}$/.test(mc)) {
         $('f_mc').focus();
-        fe.textContent = 'Username Minecraft Java harus 3–16 karakter (huruf, angka, atau underscore).';
+        fe.textContent = 'USERNAME MINECRAFT harus 3–16 karakter (huruf, angka, atau underscore).';
         return false;
       }
       const umur = Number.parseInt($('f_umur').value, 10);
@@ -156,36 +155,27 @@ export function initRegistration(getState) {
       return;
     }
     if ($('f_ban').value === 'Tidak setuju') {
-      goToStep(2);
+      goToStep(1);
       fe.textContent = 'Pendaftaran hanya bisa dilanjutkan kalau kamu siap menerima sanksi sesuai rules.';
       return;
     }
     if ($('f_war').value === 'Tidak setuju') {
-      goToStep(2);
+      goToStep(1);
       fe.textContent = 'Kamu harus bersedia mengikuti alur roleplay dan aturan konflik server.';
       return;
     }
     if (!$('f_ok').checked) {
-      goToStep(2);
+      goToStep(1);
       fe.textContent = 'Centang pernyataan sudah membaca rules.';
       return;
     }
 
     const state = getState();
     const payload = {
-      nama_irl: $('f_irl').value.trim(),
+      nama_rp: $('f_rp_name').value.trim(),
       nama_mc: $('f_mc').value.trim(),
-      versi: $('f_ver').value.trim(),
       umur: $('f_umur').value.trim(),
       kontak: $('f_kontak').value.trim(),
-      pengalaman: $('f_pengalaman').value.trim(),
-      voice: $('f_voice').value.trim(),
-      arti_rp: $('f_rp').value.trim(),
-      arti_ooc: $('f_ooc').value.trim(),
-      arti_ic: $('f_ic').value.trim(),
-      situasi_kalah: $('f_kalah').value.trim(),
-      situasi_info: $('f_info').value.trim(),
-      karakter: $('f_karakter').value.trim(),
       alasan: $('f_alasan').value.trim(),
       jadwal: $('f_jadwal').value.trim(),
       siap_ban: $('f_ban').value.trim(),
