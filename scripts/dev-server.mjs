@@ -13,6 +13,7 @@ import adminSessionHandler from '../api/admin/session.js';
 import adminSubmissionsHandler from '../api/admin/submissions.js';
 import adminConfigHandler from '../api/admin/config.js';
 import adminAutoAccHandler from '../api/admin/auto-acc.js';
+import adminConsoleHandler from '../api/admin/console.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -40,7 +41,8 @@ const ROUTES = new Map([
   ['/api/admin/session', adminSessionHandler],
   ['/api/admin/submissions', adminSubmissionsHandler],
   ['/api/admin/config', adminConfigHandler],
-  ['/api/admin/auto-acc', adminAutoAccHandler]
+  ['/api/admin/auto-acc', adminAutoAccHandler],
+  ['/api/admin/console', adminConsoleHandler]
 ]);
 
 const MIME_TYPES = {
