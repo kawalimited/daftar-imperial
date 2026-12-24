@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { createAppServer } from './dev-server.mjs';
@@ -64,6 +65,8 @@ try {
   assert.ok(!homeHtml.includes('name="voice"'));
   assert.ok(!homeHtml.includes('name="nama_irl"'));
   assert.ok(!homeHtml.includes('MINECTRAFT'));
+  assert.ok(homeHtml.includes('Imperial Server Console'));
+  assert.ok(homeHtml.includes('console-empty'));
 
   const staticAssets = [
     ['/css/variables.css', 'text/css'],
@@ -109,6 +112,8 @@ try {
   // 2. Protected admin APIs reject unauthenticated requests
   const unauthSubs = await fetch(`${base}/api/admin/submissions`);
   assert.equal(unauthSubs.status, 401);
+  assert.equal((await fetch(`${base}/api/admin/console`)).status, 401);
+  assert.equal((await fetch(`${base}/api/admin/console`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command: 'list' }) })).status, 401);
 
   // 3. Form validation rejects incomplete payload
   const badReg = await fetch(`${base}/api/register`, {
@@ -315,6 +320,140 @@ try {
     headers: { 'Content-Type': 'application/json', Cookie: cookieHeader },
     body: JSON.stringify({ id: autoRegJson.id })
   });
+
+  // 10c. Server Console tests (API mode & RCON mode, no secrets/logs leaked)
+  const consoleCmds = [];
+  const mockConsoleApi = http.createServer(async (req, res) => {
+    if (req.url.endsWith('/resources')) {
+      res.setHeader('Content-Type', 'application/json');
+      res.statusCode = 200;
+      res.end(JSON.stringify({ attributes: { current_state: 'running' } }));
+      return;
+    }
+    if (req.url.endsWith('/command') && req.method === 'POST') {
+      const chunks = [];
+      for await (const c of req) chunks.push(c);
+      consoleCmds.push(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'));
+      res.statusCode = 204;
+      res.end();
+      return;
+    }
+    res.statusCode = 404;
+    res.end();
+  });
+  await new Promise((resolve) => mockConsoleApi.listen(0, '127.0.0.1', resolve));
+  const cApiAddr = mockConsoleApi.address();
+  process.env.WHITELIST_METHOD = 'api';
+  process.env.PTERODACTYL_URL = `http://127.0.0.1:${cApiAddr.port}`;
+  process.env.PTERODACTYL_API_KEY = 'ptlc_secret_console_test';
+  process.env.PTERODACTYL_SERVER_ID = 'srv999';
+  delete process.env.RCON_HOST;
+  delete process.env.RCON_PORT;
+  delete process.env.RCON_PASSWORD;
+
+  const conStatusApi = await fetch(`${base}/api/admin/console`, { headers: { Cookie: cookieHeader } });
+  assert.equal(conStatusApi.status, 200);
+  const conStatusApiText = await conStatusApi.text();
+  assert.ok(!conStatusApiText.includes('ptlc_secret_console_test'));
+  const conStatusApiJson = JSON.parse(conStatusApiText);
+  assert.equal(conStatusApiJson.connected, true);
+  assert.equal(conStatusApiJson.method, 'api');
+
+  // Reject empty & injection command
+  const badCmd1 = await fetch(`${base}/api/admin/console`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieHeader },
+    body: JSON.stringify({ command: '   ' })
+  });
+  assert.equal(badCmd1.status, 400);
+  await new Promise((r) => setTimeout(r, 650));
+  const badCmd2 = await fetch(`${base}/api/admin/console`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieHeader },
+    body: JSON.stringify({ command: 'say hi\nstop' })
+  });
+  assert.equal(badCmd2.status, 400);
+
+  await new Promise((r) => setTimeout(r, 650));
+  // Valid API command (leading slash stripped cleanly)
+  const okCmdApi = await fetch(`${base}/api/admin/console`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieHeader },
+    body: JSON.stringify({ command: '/say Halo Imperial' })
+  });
+  assert.equal(okCmdApi.status, 200);
+  const okCmdApiText = await okCmdApi.text();
+  assert.ok(!okCmdApiText.includes('ptlc_secret_console_test'));
+  const okCmdApiJson = JSON.parse(okCmdApiText);
+  assert.equal(okCmdApiJson.status, 'command_sent');
+  assert.equal(okCmdApiJson.message, 'Command berhasil dikirim.');
+  assert.equal(consoleCmds.length, 1);
+  assert.equal(consoleCmds[0].command, 'say Halo Imperial');
+  await new Promise((resolve) => mockConsoleApi.close(resolve));
+
+  // Mock RCON TCP server test
+  const rconReceived = [];
+  const makeRconPkt = (id, type, body) => {
+    const b = Buffer.from(body, 'utf8');
+    const len = 4 + 4 + b.length + 2;
+    const out = Buffer.alloc(4 + len);
+    out.writeInt32LE(len, 0);
+    out.writeInt32LE(id, 4);
+    out.writeInt32LE(type, 8);
+    b.copy(out, 12);
+    out.writeInt16LE(0, 12 + b.length);
+    return out;
+  };
+  const mockRcon = net.createServer((sock) => {
+    let buf = Buffer.alloc(0);
+    sock.on('data', (chunk) => {
+      buf = Buffer.concat([buf, chunk]);
+      while (buf.length >= 4) {
+        const len = buf.readInt32LE(0);
+        if (buf.length < 4 + len) break;
+        const reqId = buf.readInt32LE(4);
+        const type = buf.readInt32LE(8);
+        const payload = buf.subarray(12, 4 + len - 2).toString('utf8');
+        buf = buf.subarray(4 + len);
+        if (type === 3) {
+          sock.write(makeRconPkt(payload === 'rcon_secret_pw' ? reqId : -1, 2, ''));
+        } else if (type === 2) {
+          rconReceived.push(payload);
+          sock.write(makeRconPkt(reqId, 0, 'RAW_SECRET_SERVER_OUTPUT'));
+        }
+      }
+    });
+  });
+  await new Promise((resolve) => mockRcon.listen(0, '127.0.0.1', resolve));
+  const rconAddr = mockRcon.address();
+  delete process.env.PTERODACTYL_URL;
+  delete process.env.PTERODACTYL_API_KEY;
+  delete process.env.PTERODACTYL_SERVER_ID;
+  process.env.WHITELIST_METHOD = 'rcon';
+  process.env.RCON_HOST = '127.0.0.1';
+  process.env.RCON_PORT = String(rconAddr.port);
+  process.env.RCON_PASSWORD = 'rcon_secret_pw';
+
+  await new Promise((r) => setTimeout(r, 700)); // respect min interval rate limit
+  const conStatusRcon = await fetch(`${base}/api/admin/console`, { headers: { Cookie: cookieHeader } });
+  const conStatusRconJson = await conStatusRcon.json();
+  assert.equal(conStatusRconJson.connected, true);
+  assert.equal(conStatusRconJson.method, 'rcon');
+
+  const okCmdRcon = await fetch(`${base}/api/admin/console`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieHeader },
+    body: JSON.stringify({ command: 'time set day' })
+  });
+  assert.equal(okCmdRcon.status, 200);
+  const okCmdRconText = await okCmdRcon.text();
+  assert.ok(!okCmdRconText.includes('rcon_secret_pw'));
+  assert.ok(!okCmdRconText.includes('RAW_SECRET_SERVER_OUTPUT'));
+  const okCmdRconJson = JSON.parse(okCmdRconText);
+  assert.equal(okCmdRconJson.status, 'command_sent');
+  assert.equal(okCmdRconJson.method, 'rcon');
+  assert.deepEqual(rconReceived, ['time set day']);
+  await new Promise((resolve) => mockRcon.close(resolve));
 
   // 11. Delete & logout
   const delRes = await fetch(`${base}/api/admin/submissions`, {
