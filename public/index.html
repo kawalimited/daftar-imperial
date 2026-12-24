@@ -253,9 +253,17 @@
     <button class="btn sm" id="aa_dlg_confirm" type="button">Aktifkan AUTO ACC</button>
   </div>
 </dialog>
+<dialog id="con_dlg">
+  <h3>Konfirmasi Command</h3>
+  <p id="con_dlg_body" style="white-space:pre-line"></p>
+  <div class="row" style="margin:14px 0 0">
+    <button class="btn alt sm" id="con_dlg_cancel" type="button">Batal</button>
+    <button class="btn sm" id="con_dlg_confirm" type="button">Kirim Command</button>
+  </div>
+</dialog>
 <dialog id="lg"><form id="lf"><h3>Login Pengurus</h3><label>Password<input id="pw" type="password" autocomplete="current-password" required=""></label><div class="err" id="le" role="alert"></div><button class="btn">Masuk</button><button type="button" class="btn alt" id="lc">Batal</button></form></dialog>
 
-<div id="adm" hidden=""><div class="top2"><div class="w"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b class="brand" style="margin:0">Panel Pengurus</b><span class="tag" id="at2"></span><button class="btn alt sm" id="out">Keluar</button></div><div class="tabs" id="tb"><button class="btn alt sm" data-pn="Inbox">Inbox</button><button class="btn alt sm" data-pn="Server">Server</button><button class="btn alt sm" data-pn="Pengumuman">Pengumuman</button><button class="btn alt sm" data-pn="Aturan">Aturan</button><button class="btn alt sm" data-pn="Kontak">Kontak</button><button class="btn alt sm" data-pn="Keamanan">Keamanan</button><button class="btn alt sm" data-pn="Ekspor">Ekspor</button></div></div></div><div class="w pane">
+<div id="adm" hidden=""><div class="top2"><div class="w"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b class="brand" style="margin:0">Panel Pengurus</b><span class="tag" id="at2"></span><button class="btn alt sm" id="out">Keluar</button></div><div class="tabs" id="tb"><button class="btn alt sm" data-pn="Inbox">Inbox</button><button class="btn alt sm" data-pn="Server">Server</button><button class="btn alt sm" data-pn="Pengumuman">Pengumuman</button><button class="btn alt sm" data-pn="Aturan">Aturan</button><button class="btn alt sm" data-pn="Kontak">Kontak</button><button class="btn alt sm" data-pn="Keamanan">Keamanan</button><button class="btn alt sm" data-pn="Server Console">Server Console</button><button class="btn alt sm" data-pn="Ekspor">Ekspor</button></div></div></div><div class="w pane">
 <div id="warn" class="err" hidden="">Penyimpanan browser penuh. Ekspor sekarang supaya perubahan tidak hilang.</div>
 <div data-p="Inbox">
   <div class="adm-srv-bar">
@@ -300,6 +308,24 @@
 <div data-p="Aturan"><form class="blk" id="rf"><h3>Aturan</h3><label>Format: "# Judul bab", "## Judul rule", "- poin", "Contoh: ...", "Sanksi: ..."<textarea id="r1" rows="14"></textarea></label><button class="btn">Simpan</button></form></div>
 <div data-p="Kontak"><form class="blk" id="cf"><h3>Kontak</h3><div class="two"><label>WhatsApp pengurus (62...)<input id="c1x"></label><label>Link Discord<input id="c2x"></label></div><button class="btn">Simpan</button></form></div>
 <div data-p="Keamanan"><div class="blk"><h3>Keamanan Panel Pengurus</h3><p>Password admin dan secret sesi tidak disimpan di kode frontend. Autentikasi menggunakan cookie sesi terenkripsi (HttpOnly) yang diverifikasi oleh backend Vercel.</p><p>Untuk mengganti password admin, perbarui Environment Variable <code>ADMIN_PASSWORD</code> di dashboard Vercel lalu redeploy.</p></div></div>
+<div data-p="Server Console" hidden="">
+  <div class="console-shell" aria-label="Imperial Server Console">
+    <div class="console-header">
+      <div class="console-title">Imperial Server Console</div>
+      <div class="console-meta">
+        <span class="console-status" id="con_status"><span class="console-status-dot" aria-hidden="true"></span><span id="con_status_label">CHECKING</span></span>
+        <span class="console-method" id="con_method">API / RCON</span>
+      </div>
+    </div>
+    <div class="console-empty" aria-hidden="true"></div>
+    <form class="console-form" id="con_form" autocomplete="off">
+      <span class="console-prompt" aria-hidden="true">&gt;</span>
+      <input id="con_input" type="text" maxlength="256" placeholder="Ketik perintah..." aria-label="Ketik perintah server Minecraft" autocomplete="off" spellcheck="false">
+      <button class="btn sm" id="con_send" type="submit">SEND</button>
+    </form>
+  </div>
+  <div class="console-toast" id="con_toast" role="status" aria-live="polite"></div>
+</div>
 <div data-p="Ekspor"><div class="blk"><h3>Sinkronisasi &amp; Cadangan</h3><p>Perubahan Server, Pengumuman, Aturan, dan Kontak langsung disimpan ke database dan aktif untuk semua pengunjung.</p><div class="row"><button class="btn" id="e1" type="button">Muat ulang dari database</button><button class="btn alt" id="e2" type="button">Salin JSON konfigurasi</button></div></div></div>
 </div></div>
   <script type="module" src="/js/main.js"></script>
