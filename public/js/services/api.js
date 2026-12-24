@@ -80,3 +80,14 @@ export function adminSetAutoAcc(enabled) {
     body: JSON.stringify({ enabled: Boolean(enabled) })
   });
 }
+
+export function adminFetchConsoleStatus() {
+  return requestJson('/api/admin/console');
+}
+
+export function adminSendConsoleCommand(command) {
+  return requestJson('/api/admin/console', {
+    method: 'POST',
+    body: JSON.stringify({ command })
+  });
+}
