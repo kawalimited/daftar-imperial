@@ -1,6 +1,8 @@
 import { $, DATA_DIRI_LABELS, KOMITMEN_LABELS, LEGACY_SUBMISSION_LABELS, SUBMISSION_LABELS, copyText, esc } from '../utils.js';
 import {
   adminCheckSession,
+  adminFetchConsoleStatus,
+  adminSendConsoleCommand,
   adminDeleteSubmission,
   adminFetchAutoAcc,
   adminFetchSubmissions,
@@ -11,7 +13,7 @@ import {
   adminUpdateSubmissionStatus
 } from '../services/api.js';
 
-const PANES = ['Inbox', 'Server', 'Pengumuman', 'Aturan', 'Kontak', 'Keamanan', 'Ekspor'];
+const PANES = ['Inbox', 'Server', 'Pengumuman', 'Aturan', 'Kontak', 'Keamanan', 'Server Console', 'Ekspor'];
 
 function statusColor(st) {
   return st === 'Diterima' ? 'var(--gr)' : st === 'Ditolak' ? 'var(--red)' : 'var(--gold)';
@@ -66,6 +68,7 @@ export function initAdmin({ getState, defaultConfig, onRender, onReloadRemote })
       if (b) {
         pane = b.dataset.pn;
         fill();
+        if (pane === 'Server Console') loadConsoleStatus();
       }
     });
   }
@@ -290,11 +293,151 @@ export function initAdmin({ getState, defaultConfig, onRender, onReloadRemote })
     });
   }
 
+  const DANGEROUS_CMD_RE = /^(stop|restart|op|deop|ban|ban-ip|pardon|whitelist\s+off|kill\s+@a|kick\s+@a)(\s|$)/i;
+  let consoleSending = false;
+  let consoleToastTimer = null;
+  let pendingConsoleCmd = '';
+
+  function showConsoleToast(message, type = 'info') {
+    const el = $('con_toast');
+    if (!el) return;
+    if (consoleToastTimer) clearTimeout(consoleToastTimer);
+    el.textContent = message || '';
+    el.className = 'console-toast' + (type === 'ok' ? ' is-ok' : type === 'err' ? ' is-err' : '');
+    if (message) {
+      consoleToastTimer = setTimeout(() => {
+        el.textContent = '';
+        el.className = 'console-toast';
+      }, 5000);
+    }
+  }
+
+  function renderConsoleStatus({ connected, configured, method }) {
+    const stWrap = $('con_status');
+    const stLabel = $('con_status_label');
+    const mEl = $('con_method');
+    if (!stWrap || !stLabel || !mEl) return;
+
+    stWrap.className = 'console-status ' + (connected ? 'is-connected' : 'is-disconnected');
+    stLabel.textContent = connected
+      ? 'CONNECTED'
+      : configured
+        ? 'DISCONNECTED'
+        : 'NOT CONFIGURED';
+    mEl.textContent = method === 'api' ? 'Pterodactyl API' : method === 'rcon' ? 'RCON' : 'BELUM DIATUR';
+  }
+
+  async function loadConsoleStatus() {
+    const stLabel = $('con_status_label');
+    if (stLabel) stLabel.textContent = 'CHECKING';
+    try {
+      const { res, data } = await adminFetchConsoleStatus();
+      if (res.status === 401) {
+        leave();
+        $('lg').showModal();
+        return;
+      }
+      renderConsoleStatus({
+        connected: Boolean(data.connected),
+        configured: Boolean(data.configured),
+        method: data.method || null
+      });
+      if (!data.connected && data.message) {
+        showConsoleToast(data.message, 'err');
+      }
+    } catch {
+      renderConsoleStatus({ connected: false, configured: true, method: null });
+      showConsoleToast('Koneksi server terputus.', 'err');
+    }
+  }
+
+  async function executeConsoleCommand(rawCommand) {
+    if (consoleSending) return;
+    const sendBtn = $('con_send');
+    const inputEl = $('con_input');
+    consoleSending = true;
+    if (sendBtn) {
+      sendBtn.disabled = true;
+      sendBtn.textContent = 'LOADING...';
+    }
+    try {
+      const { res, data } = await adminSendConsoleCommand(rawCommand);
+      if (res.status === 401) {
+        leave();
+        $('lg').showModal();
+        return;
+      }
+      if (res.ok && data.ok) {
+        if (inputEl) inputEl.value = '';
+        showConsoleToast(data.message || 'Command berhasil dikirim.', 'ok');
+        renderConsoleStatus({
+          connected: true,
+          configured: true,
+          method: data.method || null
+        });
+      } else {
+        showConsoleToast(data.error || 'Gagal mengirim command.', 'err');
+      }
+    } catch {
+      showConsoleToast('Koneksi server terputus.', 'err');
+    } finally {
+      consoleSending = false;
+      if (sendBtn) {
+        sendBtn.disabled = false;
+        sendBtn.textContent = 'SEND';
+      }
+    }
+  }
+
+  const conForm = $('con_form');
+  const conDlg = $('con_dlg');
+  const conCancel = $('con_dlg_cancel');
+  const conConfirm = $('con_dlg_confirm');
+
+  if (conForm) {
+    conForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (consoleSending) return;
+      const inputEl = $('con_input');
+      const raw = (inputEl?.value || '').trim();
+      if (!raw) {
+        showConsoleToast('Command tidak valid.', 'err');
+        return;
+      }
+      const normalized = raw.startsWith('/') ? raw.slice(1).trim() : raw;
+      if (!normalized) {
+        showConsoleToast('Command tidak valid.', 'err');
+        return;
+      }
+      if (DANGEROUS_CMD_RE.test(normalized) && conDlg) {
+        pendingConsoleCmd = normalized;
+        $('con_dlg_body').textContent = `Perintah ini berpotensi memengaruhi seluruh server atau akses pemain.\n\nKirim command: ${normalized}?`;
+        conDlg.showModal();
+        return;
+      }
+      executeConsoleCommand(normalized);
+    });
+  }
+  if (conCancel && conDlg) {
+    conCancel.addEventListener('click', () => {
+      pendingConsoleCmd = '';
+      conDlg.close();
+    });
+  }
+  if (conConfirm && conDlg) {
+    conConfirm.addEventListener('click', () => {
+      const cmd = pendingConsoleCmd;
+      pendingConsoleCmd = '';
+      conDlg.close();
+      if (cmd) executeConsoleCommand(cmd);
+    });
+  }
+
   async function enter() {
     $('adm').hidden = false;
     $('at2').textContent = 'Terhubung ke database';
     fill();
-    await Promise.all([loadAutoAcc(), loadSubmissions()]);
+    await Promise.all([loadAutoAcc(), loadSubmissions(), loadConsoleStatus()]);
   }
 
   function leave() {
