@@ -484,3 +484,308 @@ export async function runWhitelistAdd(rawUsername) {
   const res = await executeViaRcon(config, command, userCheck.username);
   return { skipped: false, ...res, username: userCheck.username };
 }
+
+const MAX_CONSOLE_CMD_LEN = 256;
+// Tolak karakter kontrol ASCII (termasuk \r, \n, \0) untuk mencegah command injection
+const CONTROL_CHAR_RE = /[\x00-\x1f\x7f]/;
+
+export function validateConsoleCommand(raw) {
+  if (typeof raw !== 'string') {
+    return { ok: false, error: 'Command tidak valid.' };
+  }
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return { ok: false, error: 'Command tidak valid.' };
+  }
+  if (CONTROL_CHAR_RE.test(trimmed)) {
+    return { ok: false, error: 'Command tidak valid.' };
+  }
+  const normalized = trimmed.startsWith('/') ? trimmed.slice(1).trim() : trimmed;
+  if (!normalized || normalized.length > MAX_CONSOLE_CMD_LEN) {
+    return { ok: false, error: 'Command tidak valid.' };
+  }
+  return { ok: true, command: normalized };
+}
+
+function checkRconConnection(config, timeoutMs = DEFAULT_TIMEOUT_MS) {
+  const { host, port, password } = config.rcon;
+  return new Promise((resolve) => {
+    const socket = net.createConnection({ host, port });
+    let buffer = Buffer.alloc(0);
+    let settled = false;
+
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(hardTimer);
+      socket.destroy();
+      resolve(result);
+    };
+
+    const hardTimer = setTimeout(() => {
+      finish({ connected: false, method: 'rcon', configured: true, message: 'Koneksi server terputus.' });
+    }, timeoutMs);
+
+    socket.on('error', () => {
+      finish({ connected: false, method: 'rcon', configured: true, message: 'Koneksi server terputus.' });
+    });
+
+    socket.on('connect', () => {
+      socket.write(buildRconPacket(1, 3, password));
+    });
+
+    socket.on('data', (chunk) => {
+      buffer = Buffer.concat([buffer, chunk]);
+      let parsed;
+      try {
+        parsed = parseRconPackets(buffer);
+      } catch {
+        return finish({ connected: false, method: 'rcon', configured: true, message: 'Koneksi server terputus.' });
+      }
+      buffer = parsed.remaining;
+      for (const pkt of parsed.packets) {
+        if (pkt.type !== 2) continue;
+        if (pkt.requestId === -1) {
+          return finish({
+            connected: false,
+            method: 'rcon',
+            configured: true,
+            message: 'Gagal mengirim command.'
+          });
+        }
+        return finish({ connected: true, method: 'rcon', configured: true, message: null });
+      }
+    });
+
+    socket.on('close', () => {
+      if (!settled) {
+        finish({ connected: false, method: 'rcon', configured: true, message: 'Koneksi server terputus.' });
+      }
+    });
+  });
+}
+
+export async function checkServerConnectionStatus() {
+  const config = resolveWhitelistConfig();
+  if (!config.ok) {
+    return {
+      connected: false,
+      configured: false,
+      method: config.method || null,
+      message: 'Konfigurasi koneksi belum lengkap.'
+    };
+  }
+
+  if (config.method === 'api') {
+    const { url, key, serverId } = config.api;
+    const encodedId = encodeURIComponent(serverId);
+    try {
+      const resState = await fetchWithTimeout(
+        `${url}/api/client/servers/${encodedId}/resources`,
+        {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${key}`,
+            Accept: 'Application/vnd.pterodactyl.v1+json',
+            'User-Agent': 'ImperialHardcore-Console/1.0'
+          }
+        }
+      );
+      if (!resState.ok) {
+        return {
+          connected: false,
+          configured: true,
+          method: 'api',
+          message: 'Koneksi server terputus.'
+        };
+      }
+      const stateJson = await resState.json().catch(() => null);
+      const currentState = String(stateJson?.attributes?.current_state || '').toLowerCase();
+      if (currentState && currentState !== 'running') {
+        return {
+          connected: false,
+          configured: true,
+          method: 'api',
+          message: 'Koneksi server terputus.'
+        };
+      }
+      return { connected: true, configured: true, method: 'api', message: null };
+    } catch {
+      return {
+        connected: false,
+        configured: true,
+        method: 'api',
+        message: 'Koneksi server terputus.'
+      };
+    }
+  }
+
+  return checkRconConnection(config);
+}
+
+function sendConsoleViaRcon(config, command, timeoutMs = DEFAULT_TIMEOUT_MS) {
+  const { host, port, password } = config.rcon;
+  return new Promise((resolve) => {
+    const socket = net.createConnection({ host, port });
+    let buffer = Buffer.alloc(0);
+    let step = 'auth';
+    let settled = false;
+
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(hardTimer);
+      socket.destroy();
+      resolve(result);
+    };
+
+    const hardTimer = setTimeout(() => {
+      finish({
+        ok: false,
+        configured: true,
+        status: 'failed',
+        method: 'rcon',
+        error: 'Koneksi server terputus.'
+      });
+    }, timeoutMs);
+
+    socket.on('error', () => {
+      finish({
+        ok: false,
+        configured: true,
+        status: 'failed',
+        method: 'rcon',
+        error: 'Koneksi server terputus.'
+      });
+    });
+
+    socket.on('connect', () => {
+      socket.write(buildRconPacket(1, 3, password));
+    });
+
+    socket.on('data', (chunk) => {
+      buffer = Buffer.concat([buffer, chunk]);
+      let parsed;
+      try {
+        parsed = parseRconPackets(buffer);
+      } catch {
+        return finish({
+          ok: false,
+          configured: true,
+          status: 'failed',
+          method: 'rcon',
+          error: 'Gagal mengirim command.'
+        });
+      }
+      buffer = parsed.remaining;
+      for (const pkt of parsed.packets) {
+        if (step === 'auth') {
+          if (pkt.type !== 2) continue;
+          if (pkt.requestId === -1) {
+            return finish({
+              ok: false,
+              configured: true,
+              status: 'failed',
+              method: 'rcon',
+              error: 'Gagal mengirim command.'
+            });
+          }
+          step = 'command';
+          socket.write(buildRconPacket(2, 2, command));
+        } else if (step === 'command') {
+          if (pkt.requestId !== 2) continue;
+          // Jangan mengembalikan output mentah server; tandai sebagai command_sent
+          return finish({
+            ok: true,
+            configured: true,
+            status: 'command_sent',
+            method: 'rcon'
+          });
+        }
+      }
+    });
+
+    socket.on('close', () => {
+      if (!settled) {
+        finish({
+          ok: false,
+          configured: true,
+          status: 'failed',
+          method: 'rcon',
+          error: 'Koneksi server terputus.'
+        });
+      }
+    });
+  });
+}
+
+export async function sendServerConsoleCommand(rawCommand) {
+  const cmdCheck = validateConsoleCommand(rawCommand);
+  if (!cmdCheck.ok) {
+    return {
+      ok: false,
+      configured: true,
+      status: 'invalid',
+      method: null,
+      error: cmdCheck.error
+    };
+  }
+
+  const config = resolveWhitelistConfig();
+  if (!config.ok) {
+    return {
+      ok: false,
+      configured: false,
+      status: 'not_configured',
+      method: config.method || null,
+      error: 'Konfigurasi koneksi belum lengkap.'
+    };
+  }
+
+  if (config.method === 'api') {
+    const { url, key, serverId } = config.api;
+    const encodedId = encodeURIComponent(serverId);
+    const headers = {
+      Authorization: `Bearer ${key}`,
+      Accept: 'Application/vnd.pterodactyl.v1+json',
+      'Content-Type': 'application/json',
+      'User-Agent': 'ImperialHardcore-Console/1.0'
+    };
+    try {
+      const resCmd = await fetchWithTimeout(
+        `${url}/api/client/servers/${encodedId}/command`,
+        {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ command: cmdCheck.command })
+        }
+      );
+      if (resCmd.status === 204) {
+        // HTTP 204 hanya memastikan perintah diterima API, bukan konfirmasi eksekusi akhir
+        return {
+          ok: true,
+          configured: true,
+          status: 'command_sent',
+          method: 'api'
+        };
+      }
+      return {
+        ok: false,
+        configured: true,
+        status: 'failed',
+        method: 'api',
+        error: resCmd.status >= 502 ? 'Koneksi server terputus.' : 'Gagal mengirim command.'
+      };
+    } catch {
+      return {
+        ok: false,
+        configured: true,
+        status: 'failed',
+        method: 'api',
+        error: 'Koneksi server terputus.'
+      };
+    }
+  }
+
+  return sendConsoleViaRcon(config, cmdCheck.command);
+}
