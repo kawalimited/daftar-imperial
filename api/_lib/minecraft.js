@@ -1,3 +1,4 @@
+import dgram from 'node:dgram';
 import net from 'node:net';
 
 const CACHE_TTL_MS = 20_000;
@@ -44,6 +45,164 @@ function extractMotd(desc) {
     return parts.join('').replace(/§[0-9a-fk-or]/gi, '').trim();
   }
   return '';
+}
+
+
+const playerCollator = new Intl.Collator('en', {
+  sensitivity: 'base',
+  numeric: true
+});
+
+export function normalizePlayerList(rawNames) {
+  if (!Array.isArray(rawNames)) return [];
+  const seen = new Set();
+  const unique = [];
+  for (const entry of rawNames) {
+    const raw = typeof entry === 'object' && entry !== null
+      ? entry.name_clean || entry.name_raw || entry.name || ''
+      : entry;
+    const name = String(raw ?? '').trim();
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(name);
+  }
+  return unique.sort((a, b) => playerCollator.compare(a, b));
+}
+
+// Minecraft GS4/UT3 UDP Query (returns ALL online players when enable-query=true)
+function queryMinecraftPlayers(host, port, timeoutMs = 1800) {
+  return new Promise((resolve) => {
+    let settled = false;
+    let socket;
+    const sessionId = 0x01020304 & 0x0f0f0f0f;
+
+    const finish = (names) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { socket?.close(); } catch {}
+      resolve(names);
+    };
+
+    const timer = setTimeout(() => finish(null), timeoutMs);
+
+    try {
+      socket = dgram.createSocket('udp4');
+    } catch {
+      return finish(null);
+    }
+
+    socket.on('error', () => finish(null));
+
+    socket.on('message', (msg) => {
+      if (msg.length < 5) return finish(null);
+      const type = msg.readUInt8(0);
+      if (type === 9) {
+        // Challenge token response -> send full stat request
+        const tokenStr = msg.subarray(5).toString('utf8').replace(/\0+$/, '').trim();
+        const token = Number.parseInt(tokenStr, 10);
+        if (!Number.isFinite(token)) return finish(null);
+        const req = Buffer.alloc(15);
+        req.writeUInt8(0xfe, 0);
+        req.writeUInt8(0xfd, 1);
+        req.writeUInt8(0x00, 2); // stat
+        req.writeInt32BE(sessionId, 3);
+        req.writeInt32BE(token, 7);
+        req.writeInt32BE(0, 11); // full stat padding
+        socket.send(req, port, host);
+      } else if (type === 0) {
+        // Full stat response -> parse player list after "\x01player_\x00\x00"
+        const marker = Buffer.from([0x01, 0x70, 0x6c, 0x61, 0x79, 0x65, 0x72, 0x5f, 0x00, 0x00]);
+        const idx = msg.indexOf(marker);
+        if (idx === -1) return finish(null);
+        const rawPlayers = msg.subarray(idx + marker.length).toString('utf8');
+        const names = rawPlayers
+          .split('\0')
+          .map((n) => n.trim())
+          .filter(Boolean);
+        return finish(normalizePlayerList(names));
+      }
+    });
+
+    const handshake = Buffer.alloc(7);
+    handshake.writeUInt8(0xfe, 0);
+    handshake.writeUInt8(0xfd, 1);
+    handshake.writeUInt8(0x09, 2); // handshake
+    handshake.writeInt32BE(sessionId, 3);
+    socket.send(handshake, port, host, (err) => {
+      if (err) finish(null);
+    });
+  });
+}
+
+// Parse output of Minecraft "list" command (e.g. "There are 20 of a max of 99 players online: p1, p2, ...")
+export function parseRconListOutput(raw) {
+  const clean = String(raw || '').replace(/§[0-9a-fk-or]/gi, '').trim();
+  const colonIdx = clean.indexOf(':');
+  if (colonIdx === -1) return [];
+  const afterColon = clean.slice(colonIdx + 1).trim();
+  if (!afterColon) return [];
+  return normalizePlayerList(afterColon.split(',').map((s) => s.trim()).filter(Boolean));
+}
+
+function queryRconPlayersIfConfigured(timeoutMs = 2200) {
+  const method = String(process.env.WHITELIST_METHOD || '').trim().toLowerCase();
+  const host = String(process.env.RCON_HOST || '').trim();
+  const port = Number.parseInt(String(process.env.RCON_PORT || '').trim(), 10);
+  const password = String(process.env.RCON_PASSWORD || '').trim();
+  if (method !== 'rcon' || !host || !Number.isInteger(port) || port < 1 || port > 65535 || !password) {
+    return Promise.resolve(null);
+  }
+  const makePkt = (id, type, payload) => {
+    const b = Buffer.from(payload, 'utf8');
+    const len = 4 + 4 + b.length + 2;
+    const out = Buffer.alloc(4 + len);
+    out.writeInt32LE(len, 0);
+    out.writeInt32LE(id, 4);
+    out.writeInt32LE(type, 8);
+    b.copy(out, 12);
+    out.writeInt16LE(0, 12 + b.length);
+    return out;
+  };
+  return new Promise((resolve) => {
+    let settled = false;
+    let step = 'auth';
+    let buf = Buffer.alloc(0);
+    const socket = net.createConnection({ host, port });
+    const finish = (names) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      socket.destroy();
+      resolve(names);
+    };
+    const timer = setTimeout(() => finish(null), timeoutMs);
+    socket.on('error', () => finish(null));
+    socket.on('close', () => finish(null));
+    socket.on('connect', () => socket.write(makePkt(1, 3, password)));
+    socket.on('data', (chunk) => {
+      buf = Buffer.concat([buf, chunk]);
+      while (buf.length >= 4) {
+        const len = buf.readInt32LE(0);
+        if (len < 10 || len > 65536) return finish(null);
+        if (buf.length < 4 + len) break;
+        const reqId = buf.readInt32LE(4);
+        const type = buf.readInt32LE(8);
+        const body = buf.subarray(12, 4 + len - 2).toString('utf8');
+        buf = buf.subarray(4 + len);
+        if (step === 'auth') {
+          if (type !== 2) continue;
+          if (reqId === -1) return finish(null);
+          step = 'list';
+          socket.write(makePkt(2, 2, 'list'));
+        } else if (step === 'list' && reqId === 2) {
+          return finish(parseRconListOutput(body));
+        }
+      }
+    });
+  });
 }
 
 function pingMinecraftTcp(host, port, timeoutMs = 3500) {
@@ -107,9 +266,7 @@ function pingMinecraftTcp(host, port, timeoutMs = 3500) {
 
         const jsonStr = buf.subarray(offset, offset + strLenInfo.value).toString('utf8');
         const parsed = JSON.parse(jsonStr);
-        const sample = Array.isArray(parsed.players?.sample)
-          ? parsed.players.sample.map((p) => String(p.name || '').trim()).filter(Boolean)
-          : [];
+        const sample = normalizePlayerList(parsed.players?.sample || []);
 
         finish(null, {
           online: true,
@@ -141,9 +298,7 @@ async function fetchMcStatusFallback(host, port) {
     if (!res.ok) throw new Error(`mcstatus HTTP ${res.status}`);
     const data = await res.json();
     const online = Boolean(data.online);
-    const list = Array.isArray(data.players?.list)
-      ? data.players.list.map((p) => String(p.name_clean || p.name_raw || p.name || '').trim()).filter(Boolean)
-      : [];
+    const list = normalizePlayerList(data.players?.list || []);
 
     return {
       online,
@@ -222,6 +377,34 @@ export async function getMinecraftServerStatus({ host, port, forceRefresh = fals
       checked_at: new Date().toISOString(),
       cached: false,
       error: lastError?.message || 'Status server sementara tidak tersedia.'
+    };
+  }
+
+  if (statusData.online && statusData.players) {
+    let list = normalizePlayerList(statusData.players.list || []);
+    const reportedOnline = Number(statusData.players.online ?? 0);
+
+    // Minecraft SLP membatasi players.sample (~12 nama). Jika jumlah nama < online,
+    // coba ambil daftar lengkap via UDP Query (jika enable-query=true) atau RCON list.
+    if (reportedOnline > list.length) {
+      const [udpList, rconList] = await Promise.all([
+        queryMinecraftPlayers(host, port).catch(() => null),
+        queryRconPlayersIfConfigured().catch(() => null)
+      ]);
+      const bestFull = [rconList, udpList]
+        .filter((arr) => Array.isArray(arr) && arr.length > list.length)
+        .sort((a, b) => b.length - a.length)[0];
+      if (bestFull) {
+        list = bestFull;
+      }
+    }
+
+    statusData.players = {
+      online: reportedOnline,
+      max: Number(statusData.players.max ?? 0),
+      list,
+      list_count: list.length,
+      partial: reportedOnline > list.length
     };
   }
 
