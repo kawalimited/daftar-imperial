@@ -205,6 +205,7 @@ function queryRconPlayersIfConfigured(timeoutMs = 2200) {
   });
 }
 
+
 function pingMinecraftTcp(host, port, timeoutMs = 3500) {
   return new Promise((resolve, reject) => {
     const socket = net.createConnection({ host, port });
@@ -387,11 +388,15 @@ export async function getMinecraftServerStatus({ host, port, forceRefresh = fals
     // Minecraft SLP membatasi players.sample (~12 nama). Jika jumlah nama < online,
     // coba ambil daftar lengkap via UDP Query (jika enable-query=true) atau RCON list.
     if (reportedOnline > list.length) {
+      const envQueryPort = Number.parseInt(String(process.env.MINECRAFT_QUERY_PORT || '').trim(), 10);
+      const queryPort = Number.isInteger(envQueryPort) && envQueryPort >= 1 && envQueryPort <= 65535
+        ? envQueryPort
+        : port;
       const [udpList, rconList] = await Promise.all([
-        queryMinecraftPlayers(host, port).catch(() => null),
+        queryMinecraftPlayers(host, queryPort).catch(() => null),
         queryRconPlayersIfConfigured().catch(() => null)
       ]);
-      const bestFull = [rconList, udpList]
+      const bestFull = [udpList, rconList]
         .filter((arr) => Array.isArray(arr) && arr.length > list.length)
         .sort((a, b) => b.length - a.length)[0];
       if (bestFull) {
