@@ -332,15 +332,6 @@ nav .w {
   padding: 2px 0;
 }
 
-.players-note {
-  grid-column: 1 / -1;
-  margin-top: 4px;
-  padding-top: 6px;
-  border-top: 1px solid rgba(124, 28, 34, 0.35);
-  color: var(--mut);
-  font-size: 11.5px;
-  line-height: 1.4;
-}
 
 .srv-meta {
   display: flex;
