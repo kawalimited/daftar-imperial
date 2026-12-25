@@ -101,12 +101,6 @@ export function renderPlayerList(container, sortedNames, { state, onlineCount })
     item.appendChild(label);
     frag.appendChild(item);
   }
-  if (onlineCount > sortedNames.length) {
-    const note = document.createElement('div');
-    note.className = 'players-note';
-    note.textContent = `Menampilkan ${sortedNames.length} dari ${onlineCount} pemain online (batas sample publik server).`;
-    frag.appendChild(note);
-  }
   container.appendChild(frag);
   if (scrollBox) {
     scrollBox.scrollTop = Math.min(prevScrollTop, scrollBox.scrollHeight);
