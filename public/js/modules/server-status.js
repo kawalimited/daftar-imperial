@@ -39,6 +39,13 @@ function formatTime(iso) {
 
 export function renderPlayerList(container, sortedNames, { state, onlineCount }) {
   if (!container) return;
+  const scrollBox = container.parentElement;
+  const prevScrollTop = scrollBox ? scrollBox.scrollTop : 0;
+  const signature = `${state}|${onlineCount}|${sortedNames.join(',')}`;
+  if (container.dataset.sig === signature && state === 'online') {
+    return;
+  }
+  container.dataset.sig = signature;
   container.textContent = '';
 
   if (state === 'loading') {
@@ -94,7 +101,16 @@ export function renderPlayerList(container, sortedNames, { state, onlineCount })
     item.appendChild(label);
     frag.appendChild(item);
   }
+  if (onlineCount > sortedNames.length) {
+    const note = document.createElement('div');
+    note.className = 'players-note';
+    note.textContent = `Menampilkan ${sortedNames.length} dari ${onlineCount} pemain online (batas sample publik server).`;
+    frag.appendChild(note);
+  }
   container.appendChild(frag);
+  if (scrollBox) {
+    scrollBox.scrollTop = Math.min(prevScrollTop, scrollBox.scrollHeight);
+  }
 }
 
 export function initServerStatus(getState) {
@@ -223,7 +239,6 @@ export function initServerStatus(getState) {
   if (refreshBtn) {
     refreshBtn.addEventListener('click', () => {
       if (inFlight) return;
-      setCheckingState();
       poll(true);
     });
   }
