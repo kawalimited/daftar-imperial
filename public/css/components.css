@@ -268,6 +268,7 @@ nav .w {
   padding: 10px 12px;
   max-height: clamp(180px, 32vh, 260px);
   overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
@@ -329,6 +330,16 @@ nav .w {
   color: var(--mut);
   font-size: 12.5px;
   padding: 2px 0;
+}
+
+.players-note {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(124, 28, 34, 0.35);
+  color: var(--mut);
+  font-size: 11.5px;
+  line-height: 1.4;
 }
 
 .srv-meta {
