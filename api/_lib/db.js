@@ -81,6 +81,7 @@ async function getPool() {
       ALTER TABLE registrations ADD COLUMN IF NOT EXISTS decided_at TIMESTAMPTZ;
       ALTER TABLE registrations ADD COLUMN IF NOT EXISTS last_notified_status VARCHAR(20);
       ALTER TABLE registrations ADD COLUMN IF NOT EXISTS discord_notified_at TIMESTAMPTZ;
+      ALTER TABLE registrations ADD COLUMN IF NOT EXISTS discord_reg_notified_at TIMESTAMPTZ;
       ALTER TABLE registrations ADD COLUMN IF NOT EXISTS discord_error TEXT;
       ALTER TABLE registrations ADD COLUMN IF NOT EXISTS whitelist_status VARCHAR(24);
       ALTER TABLE registrations ADD COLUMN IF NOT EXISTS whitelist_method VARCHAR(10);
@@ -134,6 +135,7 @@ export async function insertRegistration(record) {
       decided_at: null,
       last_notified_status: null,
       discord_notified_at: null,
+      discord_reg_notified_at: null,
       discord_error: null,
       whitelist_status: null,
       whitelist_method: null,
@@ -155,10 +157,12 @@ export async function insertRegistration(record) {
   const { rows } = await pool.query(
     `INSERT INTO registrations (
       kode, status, nama_rp, nama_mc, umur, kontak,
+      arti_rp, arti_ic, arti_ooc,
       alasan, jadwal, siap_ban, gk_gila_war
     ) VALUES (
       $1, 'Baru', $2, $3, $4, $5,
-      $6, $7, $8, $9
+      $6, $7, $8,
+      $9, $10, $11, $12
     ) RETURNING id, kode, status, created_at`,
     [
       record.kode,
@@ -166,6 +170,9 @@ export async function insertRegistration(record) {
       record.nama_mc,
       record.umur,
       record.kontak,
+      record.arti_rp,
+      record.arti_ic,
+      record.arti_ooc,
       record.alasan,
       record.jadwal,
       record.siap_ban,
@@ -318,6 +325,28 @@ export async function updateRegistrationStatus(id, status, decisionNote, decisio
     [status, cleanNote, id, sourceVal, isDecided]
   );
   return rows[0] || null;
+}
+
+
+export async function claimNewRegistrationDiscordNotification(id) {
+  if (isLocalTestDb()) {
+    const db = readLocalDb();
+    const idx = db.registrations.findIndex((r) => String(r.id) === String(id));
+    if (idx === -1) return false;
+    if (db.registrations[idx].discord_reg_notified_at) return false;
+    db.registrations[idx].discord_reg_notified_at = new Date().toISOString();
+    writeLocalDb(db);
+    return true;
+  }
+
+  const pool = await getPool();
+  const { rowCount } = await pool.query(
+    `UPDATE registrations
+     SET discord_reg_notified_at = NOW()
+     WHERE id = $1 AND discord_reg_notified_at IS NULL`,
+    [id]
+  );
+  return rowCount > 0;
 }
 
 export async function recordDiscordNotificationResult(id, { sent, status, error }) {
