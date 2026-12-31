@@ -3,13 +3,14 @@ import { readJsonBody, sendJson } from './_lib/auth.js';
 import {
   getAutoAccSetting,
   hasDuplicateRegistration,
+  claimNewRegistrationDiscordNotification,
   insertRegistration,
   markWhitelistPending,
   recordDiscordNotificationResult,
   recordWhitelistResult,
   updateRegistrationStatus
 } from './_lib/db.js';
-import { sendDiscordDecisionNotification } from './_lib/discord.js';
+import { sendDiscordDecisionNotification, sendDiscordNewRegistrationNotification } from './_lib/discord.js';
 import { resolveWhitelistConfig, runWhitelistAdd } from './_lib/whitelist.js';
 
 const REQUIRED_FIELDS = [
@@ -17,6 +18,9 @@ const REQUIRED_FIELDS = [
   'nama_mc',
   'umur',
   'kontak',
+  'arti_rp',
+  'arti_ic',
+  'arti_ooc',
   'alasan',
   'jadwal',
   'siap_ban',
@@ -150,6 +154,30 @@ export default async function handler(req, res) {
       }
     } catch (autoErr) {
       console.error('AUTO ACC evaluation error:', autoErr?.message || 'unknown');
+    }
+
+    // Kirim notifikasi Discord pendaftaran baru (sekali per pendaftaran, aman jika gagal)
+    try {
+      const claimed = await claimNewRegistrationDiscordNotification(created.id);
+      if (claimed) {
+        const regDcRes = await sendDiscordNewRegistrationNotification({
+          kode: created.kode,
+          nama_rp: clean.nama_rp,
+          nama_mc: clean.nama_mc,
+          umur: clean.umur,
+          kontak: clean.kontak,
+          arti_rp: clean.arti_rp,
+          arti_ic: clean.arti_ic,
+          arti_ooc: clean.arti_ooc,
+          status: finalStatus,
+          created_at: created.created_at
+        });
+        if (!regDcRes.skipped && !regDcRes.sent) {
+          console.error('Discord new registration webhook failed:', regDcRes.error || 'unknown');
+        }
+      }
+    } catch (dcErr) {
+      console.error('Discord new registration webhook error:', dcErr?.message || 'unknown');
     }
 
     return sendJson(res, 201, {
