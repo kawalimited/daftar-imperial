@@ -59,8 +59,13 @@ try {
   assert.ok(homeHtml.includes('KAPAN BIASANYA KAMU BERMAIN *'));
   assert.ok(homeHtml.includes('KESEDIAAN MEMATUHI RULES DAN MENERIMA SANKSI YANG BERLAKU *'));
   assert.ok(homeHtml.includes('KESEDIAAN MENGIKUTI ALUR RP DAN TIDAK MEMAKSAKAN KONFLIK / WAR *'));
-  assert.ok(!homeHtml.includes('2. Interview RP'));
-  assert.ok(!homeHtml.includes('name="arti_rp"'));
+  assert.ok(homeHtml.includes('2. Interview'));
+  assert.ok(homeHtml.includes('3. Komitmen'));
+  assert.ok(homeHtml.includes('APA ARTINYA ROLEPLAY *'));
+  assert.ok(homeHtml.includes('APA ARTINYA IC *'));
+  assert.ok(homeHtml.includes('APA ARTINYA OOC *'));
+  assert.ok(homeHtml.includes('Silahkan join voice Discord untuk interview.'));
+  assert.ok(homeHtml.includes('Gabung Discord untuk Interview'));
   assert.ok(!homeHtml.includes('name="pengalaman"'));
   assert.ok(!homeHtml.includes('name="voice"'));
   assert.ok(!homeHtml.includes('name="nama_irl"'));
@@ -124,11 +129,32 @@ try {
   assert.equal(badReg.status, 400);
 
   // 4. Valid registration succeeds & returns IH-XXXXXX code
+  // Reject registration missing interview answers
+  const missingIvRes = await fetch(`${base}/api/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      nama_rp: 'Arthur Pendragon',
+      nama_mc: 'Budi_RP',
+      umur: '19',
+      kontak: '081234567890',
+      alasan: 'Ingin merasakan RP hardcore yang serius.',
+      jadwal: 'Hari biasa: malam',
+      siap_ban: 'Setuju, saya bersedia',
+      gk_gila_war: 'Setuju, saya bersedia',
+      setuju_rules: true
+    })
+  });
+  assert.equal(missingIvRes.status, 400);
+
   const validPayload = {
     nama_rp: 'Arthur Pendragon',
     nama_mc: 'Budi_RP',
     umur: '19',
     kontak: '081234567890',
+    arti_rp: 'Memerankan karakter sesuai alur cerita dunia medieval.',
+    arti_ic: 'In Character, tindakan dan ucapan karakter di dalam game.',
+    arti_ooc: 'Out Of Character, komunikasi pemain di luar peran karakter.',
     alasan: 'Ingin merasakan RP hardcore yang serius.',
     jadwal: 'Hari biasa: malam',
     siap_ban: 'Setuju, saya bersedia',
@@ -144,6 +170,21 @@ try {
   const regData = await regRes.json();
   assert.equal(regData.ok, true);
   assert.match(regData.kode, /^IH-[A-F0-9]{6}$/);
+  assert.equal(discordRequests.length, 1);
+  const regEmbedStr = JSON.stringify(discordRequests[0]);
+  assert.ok(regEmbedStr.includes('PENDAFTARAN MEMBER BARU'));
+  assert.ok(regEmbedStr.includes(regData.kode));
+  assert.ok(regEmbedStr.includes('Arthur Pendragon'));
+  assert.ok(regEmbedStr.includes('Budi_RP'));
+  assert.ok(regEmbedStr.includes('081234567890'));
+  assert.ok(regEmbedStr.includes('APA ARTINYA ROLEPLAY?'));
+  assert.ok(regEmbedStr.includes('APA ARTINYA IC?'));
+  assert.ok(regEmbedStr.includes('APA ARTINYA OOC?'));
+  assert.ok(regEmbedStr.includes('MENUNGGU SELEKSI'));
+  assert.ok(regEmbedStr.includes('MEMBER REGISTRATION SYSTEM'));
+  // Duplicate notification guard check
+  const { claimNewRegistrationDiscordNotification } = await import('../api/_lib/db.js');
+  assert.equal(await claimNewRegistrationDiscordNotification(regData.id), false);
 
   // 5. Public status check returns BARU and hides sensitive fields
   const badFmt = await fetch(`${base}/api/status?kode=INVALID`);
@@ -187,8 +228,8 @@ try {
   const acceptJson = await acceptRes.json();
   assert.equal(acceptJson.submission.status, 'Diterima');
   assert.equal(acceptJson.discord.sent, true);
-  assert.equal(discordRequests.length, 1);
-  const embedStr = JSON.stringify(discordRequests[0]);
+  assert.equal(discordRequests.length, 2);
+  const embedStr = JSON.stringify(discordRequests[1]);
   assert.ok(embedStr.includes('Budi_RP'));
   assert.ok(embedStr.includes(regData.kode));
   assert.ok(embedStr.includes('DITERIMA'));
@@ -206,7 +247,7 @@ try {
     body: JSON.stringify({ id: regData.id, status: 'Diterima' })
   });
   assert.equal(acceptAgainRes.status, 200);
-  assert.equal(discordRequests.length, 1);
+  assert.equal(discordRequests.length, 2);
 
   // 10. Discord failure must NOT break saving status Ditolak, and retry succeeds
   discordMode = 'fail';
@@ -287,6 +328,9 @@ try {
     nama_mc: 'Raka_MC',
     umur: '21',
     kontak: '089876543210',
+    arti_rp: 'Bermain peran sesuai karakter.',
+    arti_ic: 'Segala hal di dalam karakter.',
+    arti_ooc: 'Segala hal di luar karakter.',
     alasan: 'Mau bangun kerajaan bersama teman.',
     jadwal: 'Siang dan malam',
     siap_ban: 'Setuju, saya bersedia',
