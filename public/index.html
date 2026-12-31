@@ -104,19 +104,27 @@
   </div>
   <div class="fg">
     <form class="blk" id="f" novalidate="">
-      <div class="prog" aria-hidden="true"><i class="on"></i><i></i></div>
+      <div class="prog" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
       <div class="step-tabs" role="tablist" aria-label="Tahap formulir pendaftaran">
         <button class="step-pill is-active" type="button" data-step-go="0">1. Data Diri</button>
-        <button class="step-pill" type="button" data-step-go="1">2. Komitmen</button>
+        <button class="step-pill" type="button" data-step-go="1">2. Interview</button>
+        <button class="step-pill" type="button" data-step-go="2">3. Komitmen</button>
       </div>
 
       <div class="form-step" data-step="0">
         <div class="two"><label><b>NAMA RP *</b><input name="nama_rp" id="f_rp_name" maxlength="80" required="" placeholder="Nama karakter RP"></label><label><b>USERNAME MINECRAFT *</b><input name="nama_mc" id="f_mc" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" required="" placeholder="Username Minecraft"></label></div>
         <div class="two"><label><b>UMUR *</b><input name="umur" id="f_umur" type="number" min="13" max="99" required=""></label><label><b>KONTAK WHATSAPP *</b><input name="kontak" id="f_kontak" maxlength="100" required="" placeholder="Contoh: 081234567890"></label></div>
-        <div class="step-nav"><span></span><button class="btn" type="button" data-step-next>Lanjut ke Komitmen →</button></div>
+        <div class="step-nav"><span></span><button class="btn" type="button" data-step-next>Lanjut ke Interview →</button></div>
       </div>
 
       <div class="form-step" data-step="1" hidden="">
+        <label><b>APA ARTINYA ROLEPLAY *</b><textarea name="arti_rp" id="f_rp" rows="3" required="" placeholder="Tuliskan jawaban kamu di sini..."></textarea></label>
+        <label><b>APA ARTINYA IC *</b><textarea name="arti_ic" id="f_ic" rows="3" required="" placeholder="Tuliskan jawaban kamu di sini..."></textarea></label>
+        <label><b>APA ARTINYA OOC *</b><textarea name="arti_ooc" id="f_ooc" rows="3" required="" placeholder="Tuliskan jawaban kamu di sini..."></textarea></label>
+        <div class="step-nav"><button class="btn alt" type="button" data-step-prev>← Kembali</button><button class="btn" type="button" data-step-next>Lanjut ke Komitmen →</button></div>
+      </div>
+
+      <div class="form-step" data-step="2" hidden="">
         <label><b>ALASAN INGIN GABUNG IMPERIAL *</b><textarea name="alasan" id="f_alasan" rows="3" required=""></textarea></label>
         <label><b>KAPAN BIASANYA KAMU BERMAIN *</b><select name="jadwal" id="f_jadwal" required=""><option value="">Pilih...</option><option>Hari biasa: malam</option><option>Siang dan malam</option><option>Akhir pekan</option><option>Jadwal tidak tetap</option></select></label>
         <label><b>KESEDIAAN MEMATUHI RULES DAN MENERIMA SANKSI YANG BERLAKU *</b><select name="siap_ban" id="f_ban" required=""><option value="">Pilih...</option><option>Setuju, saya bersedia</option><option>Tidak setuju</option></select></label>
@@ -244,7 +252,7 @@
   </div>
 </footer>
 
-<dialog id="ok"><h3 id="okt"></h3><p id="okp"></p><p>Kode pendaftaranmu <b id="kd" style="color:var(--gold)"></b>. Simpan kode ini.</p><pre id="msg" hidden=""></pre><div class="row" style="margin:12px 0 0"><button class="btn" id="cpk" type="button">Salin kode</button><a class="btn alt" id="st_jump" href="#cek-status">Cek status</a><a class="btn alt" id="wa2" target="_blank" rel="noopener">Kirim via WhatsApp</a><button class="btn alt" id="cp" type="button">Salin pesan</button><button class="btn alt" id="cx" type="button">Tutup</button></div></dialog>
+<dialog id="ok"><h3 id="okt"></h3><p id="okp"></p><p>Kode pendaftaranmu <b id="kd" style="color:var(--gold)"></b>. Simpan kode ini.</p><p style="margin-top:6px;font-weight:600;color:var(--fg)">Silahkan join voice Discord untuk interview.</p><pre id="msg" hidden=""></pre><div class="row" style="margin:12px 0 0"><button class="btn" id="cpk" type="button">Salin kode</button><a class="btn alt" id="st_jump" href="#cek-status">Cek status</a><a class="btn alt" id="wa2" href="https://discord.gg/Vg2wxqcYMR" target="_blank" rel="noopener">Gabung Discord untuk Interview</a><button class="btn alt" id="cp" type="button">Salin pesan</button><button class="btn alt" id="cx" type="button">Tutup</button></div></dialog>
 <dialog id="aa_dlg">
   <h3 id="aa_dlg_title">Konfirmasi AUTO ACC</h3>
   <p id="aa_dlg_body" style="white-space:pre-line"></p>
