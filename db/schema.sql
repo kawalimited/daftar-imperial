@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS registrations (
   decided_at TIMESTAMPTZ,
   last_notified_status VARCHAR(20),
   discord_notified_at TIMESTAMPTZ,
+  discord_reg_notified_at TIMESTAMPTZ,
   discord_error TEXT,
   whitelist_status VARCHAR(24) CHECK (whitelist_status IN ('pending', 'command_sent', 'success', 'failed')),
   whitelist_method VARCHAR(10) CHECK (whitelist_method IN ('api', 'rcon')),
@@ -59,6 +60,7 @@ ALTER TABLE registrations ADD COLUMN IF NOT EXISTS decision_source VARCHAR(16);
 ALTER TABLE registrations ADD COLUMN IF NOT EXISTS decided_at TIMESTAMPTZ;
 ALTER TABLE registrations ADD COLUMN IF NOT EXISTS last_notified_status VARCHAR(20);
 ALTER TABLE registrations ADD COLUMN IF NOT EXISTS discord_notified_at TIMESTAMPTZ;
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS discord_reg_notified_at TIMESTAMPTZ;
 ALTER TABLE registrations ADD COLUMN IF NOT EXISTS discord_error TEXT;
 ALTER TABLE registrations ADD COLUMN IF NOT EXISTS whitelist_status VARCHAR(24);
 ALTER TABLE registrations ADD COLUMN IF NOT EXISTS whitelist_method VARCHAR(10);
