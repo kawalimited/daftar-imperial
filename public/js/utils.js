@@ -52,16 +52,19 @@ export const KOMITMEN_LABELS = [
   ['gk_gila_war', 'KESEDIAAN MENGIKUTI ALUR RP DAN TIDAK MEMAKSAKAN KONFLIK / WAR']
 ];
 
-export const SUBMISSION_LABELS = [...DATA_DIRI_LABELS, ...KOMITMEN_LABELS];
+export const INTERVIEW_LABELS = [
+  ['arti_rp', 'APA ARTINYA ROLEPLAY'],
+  ['arti_ic', 'APA ARTINYA IC'],
+  ['arti_ooc', 'APA ARTINYA OOC']
+];
+
+export const SUBMISSION_LABELS = [...DATA_DIRI_LABELS, ...INTERVIEW_LABELS, ...KOMITMEN_LABELS];
 
 export const LEGACY_SUBMISSION_LABELS = [
   ['nama_irl', 'Nama IRL (Lama)'],
   ['versi', 'Versi Minecraft Java (Lama)'],
   ['pengalaman', 'Pengalaman Roleplay (Lama)'],
   ['voice', 'Voice Chat (Lama)'],
-  ['arti_rp', 'Arti RP (Lama)'],
-  ['arti_ooc', 'Perbedaan IC dan OOC (Lama)'],
-  ['arti_ic', 'Metagaming (Lama)'],
   ['situasi_kalah', 'Respons saat kalah (Lama)'],
   ['situasi_info', 'Informasi OOC (Lama)'],
   ['karakter', 'Konsep karakter (Lama)']
