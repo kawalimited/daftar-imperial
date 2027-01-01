@@ -32,6 +32,7 @@ async function getPool() {
         status VARCHAR(20) NOT NULL DEFAULT 'Baru' CHECK (status IN ('Baru', 'Diterima', 'Ditolak')),
         nama_rp VARCHAR(80),
         nama_mc VARCHAR(32) NOT NULL,
+        username_discord VARCHAR(64),
         umur INTEGER NOT NULL CHECK (umur >= 13 AND umur <= 99),
         kontak VARCHAR(100) NOT NULL,
         alasan TEXT NOT NULL,
@@ -56,6 +57,7 @@ async function getPool() {
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
       ALTER TABLE registrations ADD COLUMN IF NOT EXISTS nama_rp VARCHAR(80);
+      ALTER TABLE registrations ADD COLUMN IF NOT EXISTS username_discord VARCHAR(64);
       ALTER TABLE registrations ADD COLUMN IF NOT EXISTS nama_irl VARCHAR(80);
       ALTER TABLE registrations ADD COLUMN IF NOT EXISTS versi VARCHAR(40);
       ALTER TABLE registrations ADD COLUMN IF NOT EXISTS pengalaman VARCHAR(100);
@@ -156,18 +158,19 @@ export async function insertRegistration(record) {
   const pool = await getPool();
   const { rows } = await pool.query(
     `INSERT INTO registrations (
-      kode, status, nama_rp, nama_mc, umur, kontak,
+      kode, status, nama_rp, nama_mc, username_discord, umur, kontak,
       arti_rp, arti_ic, arti_ooc,
       alasan, jadwal, siap_ban, gk_gila_war
     ) VALUES (
-      $1, 'Baru', $2, $3, $4, $5,
-      $6, $7, $8,
-      $9, $10, $11, $12
+      $1, 'Baru', $2, $3, $4, $5, $6,
+      $7, $8, $9,
+      $10, $11, $12, $13
     ) RETURNING id, kode, status, created_at`,
     [
       record.kode,
       record.nama_rp,
       record.nama_mc,
+      record.username_discord,
       record.umur,
       record.kontak,
       record.arti_rp,
@@ -259,6 +262,7 @@ export async function listRegistrations({ status, q } = {}) {
       nama_rp ILIKE $${params.length}
       OR nama_irl ILIKE $${params.length}
       OR nama_mc ILIKE $${params.length}
+      OR username_discord ILIKE $${params.length}
       OR kontak ILIKE $${params.length}
       OR kode ILIKE $${params.length}
       OR karakter ILIKE $${params.length}
@@ -266,7 +270,7 @@ export async function listRegistrations({ status, q } = {}) {
     )`);
   }
   const sql = `
-    SELECT id::text, kode, status, nama_rp, nama_mc, umur, kontak,
+    SELECT id::text, kode, status, nama_rp, nama_mc, username_discord, umur, kontak,
            alasan, jadwal, siap_ban, gk_gila_war,
            nama_irl, versi, pengalaman, voice, arti_rp, arti_ooc, arti_ic,
            situasi_kalah, situasi_info, karakter,
