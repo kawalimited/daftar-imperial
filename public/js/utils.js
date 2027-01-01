@@ -41,6 +41,7 @@ export const STATUS_BADGES = {
 export const DATA_DIRI_LABELS = [
   ['nama_rp', 'NAMA RP'],
   ['nama_mc', 'USERNAME MINECRAFT'],
+  ['username_discord', 'USERNAME DISCORD'],
   ['umur', 'UMUR'],
   ['kontak', 'KONTAK WHATSAPP']
 ];
