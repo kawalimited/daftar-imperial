@@ -86,10 +86,32 @@ function clampDiscordText(val, max = 300) {
   return s.length > max ? s.slice(0, max - 3) + '...' : s;
 }
 
+
+const DISCORD_SNOWFLAKE_RE = /^\d{17,22}$/;
+
+function resolveMentionRoleIds() {
+  const rawIds = [
+    process.env.DISCORD_OWNER_ROLE_ID,
+    process.env.DISCORD_CO_OWNER_ROLE_ID,
+    process.env.DISCORD_ADMIN_ROLE_ID
+  ];
+  const unique = [];
+  const seen = new Set();
+  for (const raw of rawIds) {
+    const id = String(raw || '').trim();
+    if (!DISCORD_SNOWFLAKE_RE.test(id)) continue;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    unique.push(id);
+  }
+  return unique;
+}
+
 export async function sendDiscordNewRegistrationNotification({
   kode,
   nama_rp,
   nama_mc,
+  username_discord,
   umur,
   kontak,
   arti_rp,
@@ -108,6 +130,7 @@ export async function sendDiscordNewRegistrationNotification({
     `**Kode Pendaftaran:** \`${String(kode || '-')}\``,
     `**Nama RP:** ${clampDiscordText(nama_rp, 80)}`,
     `**Username Minecraft:** ${clampDiscordText(nama_mc, 32)}`,
+    `**Username Discord:** ${clampDiscordText(username_discord, 64)}`,
     `**Umur:** ${String(umur ?? '-')}`,
     `**Kontak WhatsApp:** ${clampDiscordText(kontak, 100)}`
   ].join('\n');
@@ -132,7 +155,7 @@ export async function sendDiscordNewRegistrationNotification({
       { name: '📌 STATUS PENDAFTARAN', value: statusBlock.slice(0, 1024), inline: false }
     ],
     footer: {
-      text: 'IMPERIAL HARDCORE • MEMBER REGISTRATION SYSTEM'
+      text: 'IMPERIAL HARDCORE — PRIVATE REGISTRATION SYSTEM'
     },
     timestamp: new Date(created_at || Date.now()).toISOString()
   };
@@ -143,10 +166,21 @@ export async function sendDiscordNewRegistrationNotification({
     const res = await fetch(webhookUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        username: 'Imperial Hardcore',
-        embeds: [embed]
-      }),
+      body: JSON.stringify((() => {
+        const roleIds = resolveMentionRoleIds();
+        const payload = {
+          username: 'Imperial Hardcore',
+          embeds: [embed],
+          allowed_mentions: {
+            parse: [],
+            roles: roleIds
+          }
+        };
+        if (roleIds.length > 0) {
+          payload.content = roleIds.map((id) => `<@&${id}>`).join(' ');
+        }
+        return payload;
+      })()),
       signal: controller.signal
     });
     clearTimeout(timer);
