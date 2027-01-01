@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS registrations (
   status VARCHAR(20) NOT NULL DEFAULT 'Baru' CHECK (status IN ('Baru', 'Diterima', 'Ditolak')),
   nama_rp VARCHAR(80),
   nama_mc VARCHAR(32) NOT NULL,
+  username_discord VARCHAR(64),
   umur INTEGER NOT NULL CHECK (umur >= 13 AND umur <= 99),
   kontak VARCHAR(100) NOT NULL,
   alasan TEXT NOT NULL,
@@ -44,6 +45,7 @@ CREATE TABLE IF NOT EXISTS registrations (
 
 -- Migrasi aman untuk database yang sudah ada sebelumnya (tanpa menghapus data lama)
 ALTER TABLE registrations ADD COLUMN IF NOT EXISTS nama_rp VARCHAR(80);
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS username_discord VARCHAR(64);
 ALTER TABLE registrations ALTER COLUMN nama_irl DROP NOT NULL;
 ALTER TABLE registrations ALTER COLUMN versi DROP NOT NULL;
 ALTER TABLE registrations ALTER COLUMN pengalaman DROP NOT NULL;
