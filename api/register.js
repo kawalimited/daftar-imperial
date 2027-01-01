@@ -16,6 +16,7 @@ import { resolveWhitelistConfig, runWhitelistAdd } from './_lib/whitelist.js';
 const REQUIRED_FIELDS = [
   'nama_rp',
   'nama_mc',
+  'username_discord',
   'umur',
   'kontak',
   'arti_rp',
@@ -55,6 +56,9 @@ export default async function handler(req, res) {
 
   if (clean.nama_rp.length > 80) {
     return sendJson(res, 400, { ok: false, error: 'NAMA RP terlalu panjang.' });
+  }
+  if (clean.username_discord.length > 64) {
+    return sendJson(res, 400, { ok: false, error: 'USERNAME DISCORD terlalu panjang.' });
   }
   if (clean.kontak.length > 100) {
     return sendJson(res, 400, { ok: false, error: 'KONTAK WHATSAPP terlalu panjang.' });
@@ -164,6 +168,7 @@ export default async function handler(req, res) {
           kode: created.kode,
           nama_rp: clean.nama_rp,
           nama_mc: clean.nama_mc,
+          username_discord: clean.username_discord,
           umur: clean.umur,
           kontak: clean.kontak,
           arti_rp: clean.arti_rp,
