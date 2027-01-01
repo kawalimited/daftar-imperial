@@ -4,7 +4,7 @@ import { updateMemberCard } from './member-card.js';
 
 const FKEY = 'kh_form';
 const STEP_FIELDS = [
-  ['f_rp_name', 'f_mc', 'f_umur', 'f_kontak'],
+  ['f_rp_name', 'f_mc', 'f_discord', 'f_umur', 'f_kontak'],
   ['f_rp', 'f_ic', 'f_ooc'],
   ['f_alasan', 'f_jadwal', 'f_ban', 'f_war']
 ];
@@ -12,7 +12,7 @@ const FIDS = STEP_FIELDS.flat();
 
 function buildSummaryText(state, kode) {
   const v = (id) => $(id).value.trim() || '-';
-  return `*PENDAFTARAN ${state.name.toUpperCase()} — JAVA EDITION*\nKode: ${kode}\n\nDATA DIRI\nNAMA RP: ${v('f_rp_name')}\nUSERNAME MINECRAFT: ${v('f_mc')}\nUMUR: ${v('f_umur')}\nKONTAK WHATSAPP: ${v('f_kontak')}\n\nINTERVIEW\nAPA ARTINYA ROLEPLAY: ${v('f_rp')}\nAPA ARTINYA IC: ${v('f_ic')}\nAPA ARTINYA OOC: ${v('f_ooc')}\n\nKOMITMEN\nALASAN INGIN GABUNG IMPERIAL: ${v('f_alasan')}\nKAPAN BIASANYA KAMU BERMAIN: ${v('f_jadwal')}\nKESEDIAAN MEMATUHI RULES DAN MENERIMA SANKSI YANG BERLAKU: ${v('f_ban')}\nKESEDIAAN MENGIKUTI ALUR RP DAN TIDAK MEMAKSAKAN KONFLIK / WAR: ${v('f_war')}`;
+  return `*PENDAFTARAN ${state.name.toUpperCase()} — JAVA EDITION*\nKode: ${kode}\n\nDATA DIRI\nNAMA RP: ${v('f_rp_name')}\nUSERNAME MINECRAFT: ${v('f_mc')}\nUSERNAME DISCORD: ${v('f_discord')}\nUMUR: ${v('f_umur')}\nKONTAK WHATSAPP: ${v('f_kontak')}\n\nINTERVIEW\nAPA ARTINYA ROLEPLAY: ${v('f_rp')}\nAPA ARTINYA IC: ${v('f_ic')}\nAPA ARTINYA OOC: ${v('f_ooc')}\n\nKOMITMEN\nALASAN INGIN GABUNG IMPERIAL: ${v('f_alasan')}\nKAPAN BIASANYA KAMU BERMAIN: ${v('f_jadwal')}\nKESEDIAAN MEMATUHI RULES DAN MENERIMA SANKSI YANG BERLAKU: ${v('f_ban')}\nKESEDIAAN MENGIKUTI ALUR RP DAN TIDAK MEMAKSAKAN KONFLIK / WAR: ${v('f_war')}`;
 }
 
 function showResultModal(state, kode, okSend) {
@@ -176,6 +176,7 @@ export function initRegistration(getState) {
     const payload = {
       nama_rp: $('f_rp_name').value.trim(),
       nama_mc: $('f_mc').value.trim(),
+      username_discord: $('f_discord').value.trim(),
       umur: $('f_umur').value.trim(),
       kontak: $('f_kontak').value.trim(),
       arti_rp: $('f_rp').value.trim(),
