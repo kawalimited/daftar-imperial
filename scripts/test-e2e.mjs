@@ -10,6 +10,9 @@ const tmpDb = path.join(os.tmpdir(), `ih-e2e-${Date.now()}.json`);
 process.env.LOCAL_DB_PATH = tmpDb;
 process.env.ADMIN_PASSWORD = 'TestPasswordImperial!99';
 process.env.AUTH_SECRET = '0123456789abcdef0123456789abcdef';
+process.env.DISCORD_OWNER_ROLE_ID = '111111111111111111';
+process.env.DISCORD_CO_OWNER_ROLE_ID = '222222222222222222';
+process.env.DISCORD_ADMIN_ROLE_ID = '333333333333333333';
 
 // Mock Discord Webhook server to verify real HTTP notifications, deduplication, and error resilience
 let discordMode = 'ok'; // 'ok' | 'fail'
@@ -53,6 +56,8 @@ try {
   assert.ok(homeHtml.includes('/js/main.js'));
   assert.ok(homeHtml.includes('NAMA RP *'));
   assert.ok(homeHtml.includes('USERNAME MINECRAFT *'));
+  assert.ok(homeHtml.includes('USERNAME DISCORD *'));
+  assert.ok(homeHtml.includes('Masukkan username Discord kamu.'));
   assert.ok(homeHtml.includes('UMUR *'));
   assert.ok(homeHtml.includes('KONTAK WHATSAPP *'));
   assert.ok(homeHtml.includes('ALASAN INGIN GABUNG IMPERIAL *'));
@@ -150,6 +155,7 @@ try {
   const validPayload = {
     nama_rp: 'Arthur Pendragon',
     nama_mc: 'Budi_RP',
+    username_discord: 'arthur_dc',
     umur: '19',
     kontak: '081234567890',
     arti_rp: 'Memerankan karakter sesuai alur cerita dunia medieval.',
@@ -181,7 +187,14 @@ try {
   assert.ok(regEmbedStr.includes('APA ARTINYA IC?'));
   assert.ok(regEmbedStr.includes('APA ARTINYA OOC?'));
   assert.ok(regEmbedStr.includes('MENUNGGU SELEKSI'));
-  assert.ok(regEmbedStr.includes('MEMBER REGISTRATION SYSTEM'));
+  assert.ok(regEmbedStr.includes('Username Discord'));
+  assert.ok(regEmbedStr.includes('arthur_dc'));
+  assert.ok(regEmbedStr.includes('PRIVATE REGISTRATION SYSTEM'));
+  assert.equal(discordRequests[0].content, '<@&111111111111111111> <@&222222222222222222> <@&333333333333333333>');
+  assert.deepEqual(discordRequests[0].allowed_mentions, {
+    parse: [],
+    roles: ['111111111111111111', '222222222222222222', '333333333333333333']
+  });
   // Duplicate notification guard check
   const { claimNewRegistrationDiscordNotification } = await import('../api/_lib/db.js');
   assert.equal(await claimNewRegistrationDiscordNotification(regData.id), false);
@@ -326,6 +339,7 @@ try {
   const autoPayload = {
     nama_rp: 'Ksatria Raka',
     nama_mc: 'Raka_MC',
+    username_discord: 'raka_dc',
     umur: '21',
     kontak: '089876543210',
     arti_rp: 'Bermain peran sesuai karakter.',
